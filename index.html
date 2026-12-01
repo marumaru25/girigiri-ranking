@@ -1207,6 +1207,7 @@ const ONL={
     ONL.applyView(V);
   },
   applyView(V){
+    if(V.seq<ON.pubSeq)return; // 古いデータ（自分の書きこみより前のもの）は無視
     const changed=V.seq!==ON.pubSeq;ON.pubSeq=V.seq;VV=V;
     if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ON.isHost);if(cur()!=="editor")show("topic");}}
     else if(V.phase==="pick"){
