@@ -278,6 +278,12 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 @media(max-height:700px){.topic-card{padding:10px;gap:6px}#tQ{display:none}.preview span:nth-child(n+7):not(:last-child){display:none}.aim{font-size:14px;padding:6px}#passChooser{min-height:40px}}
 .aim{text-wrap:balance}
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.three .opt b{font-size:13px}.opts.three .opt small{font-size:10px}
+#roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:rgba(20,10,45,.82);color:#fff;border-radius:999px;padding:2px 3px 2px 12px;font-size:12.5px;font-weight:800;height:30px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#roomPill b{font-size:15px;letter-spacing:.12em}
+#roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#5be08a}#roomPill #rpNet.ng{color:#ff6b6b}
+#roomPill button{background:#fff;color:#3a2470;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
+body.onl #roomPill{display:flex}
+body.onl .screen{padding-top:calc(40px + var(--safe-t))}
 .mlist.two{display:grid;grid-template-columns:1fr 1fr;align-content:start}
 .mlist.two .mrow{min-height:36px;font-size:13px;padding:4px 6px;gap:5px}
 .cell .nm{overflow:hidden}
@@ -468,6 +474,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
     <button class="btn sub" id="mnRules">📖 ルールを見る</button>
     <button class="btn sub" id="mnColors">🎨 色の見かた</button>
     <button class="btn sub" id="mnSkipWait" style="display:none">⏩ 未回答の人はCPUにまかせる</button>
+    <button class="btn sub" id="mnReload" style="display:none">🔁 読みこみなおす（ルームにもどる）</button>
     <button class="btn sub" id="mnQuit" style="color:#c4462c">🏠 ゲームをやめる</button>
   </div>
 </div></div>
@@ -483,6 +490,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
   <div class="row"><button class="btn sub grow" id="cfNo">キャンセル</button><button class="btn main grow" id="cfYes">OK</button></div>
 </div></div>
 
+<div id="roomPill" aria-live="polite"><span>ルーム <b id="rpCode">----</b></span><span id="rpNet" class="ok">●</span><button id="rpFix" aria-label="画面を直す">🔄 直す</button></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -853,7 +861,16 @@ document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=
 let toastT;function toast(msg,ms=1900){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),ms);}
 function confirmBox(msg,yes,yesLabel="OK",noLabel="キャンセル"){$("cfMsg").innerHTML=msg;$("cfYes").textContent=yesLabel;$("cfNo").textContent=noLabel;openM("mConfirm");
   $("cfYes").onclick=()=>{closeM("mConfirm");yes();};$("cfNo").onclick=()=>closeM("mConfirm");}
-document.addEventListener("gesturestart",e=>e.preventDefault());
+// ===== 画面が拡大されないようにする（ピンチ・ダブルタップ・iOS） =====
+["gesturestart","gesturechange","gestureend"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
+let lastTouchEnd=0;
+document.addEventListener("touchend",e=>{const now=Date.now();if(now-lastTouchEnd<320&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();const el=e.target.closest&&e.target.closest("button,[data-i],.cell,label");if(el)el.click();}lastTouchEnd=now;},{passive:false});
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+// もし拡大されてしまったら、元の大きさにもどす
+function resetZoom(){const m=document.querySelector('meta[name=viewport]');if(!m)return;const c="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";m.setAttribute("content",c+",minimum-scale=1");setTimeout(()=>m.setAttribute("content",c),60);}
+if(window.visualViewport){let zt;visualViewport.addEventListener("resize",()=>{if(visualViewport.scale>1.02&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){clearTimeout(zt);zt=setTimeout(resetZoom,400);}});}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(window.visualViewport&&visualViewport.scale>1.02)resetZoom();},250));
 document.addEventListener("contextmenu",e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();});
 const GAME_SCREENS=["topic","pass","ready","pick","reveal","qres","room"];
 window.addEventListener("popstate",()=>{
@@ -865,11 +882,13 @@ window.addEventListener("popstate",()=>{
   try{history.pushState({g:1},"");}catch(e){}
 });
 document.querySelectorAll("[data-menu]").forEach(b=>b.addEventListener("click",()=>{
-  $("mnSkipWait").style.display=(MODE==="online"&&ON.isHost&&G&&G.phase==="pick")?"":"none";openM("mMenu");}));
+  $("mnSkipWait").style.display=(MODE==="online"&&ON.isHost&&G&&G.phase==="pick")?"":"none";$("mnReload").style.display=(MODE==="online"&&ON.code)?"":"none";openM("mMenu");}));
+$("mnReload").addEventListener("click",()=>ONL.hardReload());
+$("rpFix").addEventListener("click",()=>ONL.resync(true));
 $("mnRules").addEventListener("click",()=>{closeM("mMenu");openRules(0);});
 $("mnColors").addEventListener("click",()=>{closeM("mMenu");openRules(RULES.length-1);});
 $("mnQuit").addEventListener("click",()=>{closeM("mMenu");askQuit();});
-$("mnSkipWait").addEventListener("click",()=>{closeM("mMenu");HOST.fillMissing(true);});
+$("mnSkipWait").addEventListener("click",()=>{closeM("mMenu");confirmBox("まだ決めていない人のぶんを<br>CPUに選ばせて進めますか？",()=>HOST.fillMissing(true),"CPUにまかせる");});
 function askQuit(){
   if(MODE==="online")confirmBox("ルームから退出しますか？"+(ON.isHost?"<br><small>あなたはホストなので、ゲームが止まります</small>":(ON.room&&ON.room.status==="game"?"<br><small>このゲームには戻れません（あなたのぶんはCPUが選びます）</small>":"")),()=>ONL.leave(),"退出","キャンセル");
   else confirmBox("ゲームをやめてトップに戻りますか？<br><small>ここまでの得点は消えます</small>",quitLocal,"やめる");
@@ -1409,9 +1428,15 @@ $("onJoin").addEventListener("click",async()=>{const name=myName();if(!name)retu
   try{await NET.init();}catch(e){netErr(e);return;}
   const r=await NET.get("rooms/"+code);
   if(!r||!r.host){$("onMsg").textContent="⚠ その番号のルームが見つかりません";return;}
-  if(r.status!=="lobby"&&!(r.members&&r.members[NET.uid])){$("onMsg").textContent="⚠ そのルームはゲーム中です。終わるまで待ってね";return;}
+  let inGame=false;try{inGame=JSON.parse(r.pub||"{}").uids.includes(NET.uid);}catch(e){}
+  if(r.status!=="lobby"&&!(r.members&&r.members[NET.uid])&&!inGame){$("onMsg").textContent="⚠ そのルームはゲーム中です。終わるまで待ってね";return;}
   await ONL.enter(code,name);
 });
+// 読みこみなおしたあと、自動で同じルームに戻る
+setTimeout(async()=>{const a=store.get("autoRejoin",null);store.del("autoRejoin");
+  if(!a||Date.now()-a.t>10*60e3||!a.code)return;
+  try{await NET.init();await ONL.enter(a.code,a.name||store.get("onName","")||"プレイヤー");}catch(e){toast("ルームに戻れませんでした");}
+},300);
 const ONL={
   async enter(code,name){
     MODE="online";ON.code=code;ON.pubSeq=-1;ON.lastPhase=null;rvSeq=-1;
@@ -1419,9 +1444,51 @@ const ONL={
     await NET.update(`rooms/${code}/members/${NET.uid}`,{name,t:old&&old.t||Date.now(),on:true});
     NET.onDisc(`rooms/${code}/members/${NET.uid}/on`,false);
     // つながり直したら「オンライン」に戻す（スマホのロックなどで一瞬切れても大丈夫に）
-    ON.unConn&&ON.unConn();ON.unConn=NET.onConn?NET.onConn(c=>{if(!c||ON.code!==code)return;const p=`rooms/${code}/members/${NET.uid}`;NET.onDisc(p+"/on",false);NET.get(p).then(m=>{if(m&&ON.code===code)NET.set(p+"/on",true);});}):null;
-    store.set("lastRoom",code);
+    ON.unConn&&ON.unConn();ON.unConn=NET.onConn?NET.onConn(c=>{$("rpNet").className=c?"ok":"ng";if(!c){ON.wasOff=true;return;}if(ON.code!==code)return;if(ON.wasOff){ON.wasOff=false;setTimeout(()=>ONL.resync(false),500);}const p=`rooms/${code}/members/${NET.uid}`;NET.onDisc(p+"/on",false);NET.get(p).then(m=>{if(m&&ON.code===code)NET.set(p+"/on",true);});}):null;
+    store.set("lastRoom",code);store.set("lastName",name);
+    document.body.classList.add("onl");$("rpCode").textContent=code;ONL.startWatch();
     ON.unsub&&ON.unsub();ON.unsub=NET.on("rooms/"+code,r=>ONL.onRoom(r));
+  },
+  // 🔄 直す：データベースの最新の状態から画面を作りなおす
+  async resync(manual){
+    if(!ON.code)return;
+    if(manual)toast("画面を直しています…",1200);
+    document.querySelectorAll(".modal.on").forEach(m=>{if(m.id!=="mConfirm")m.classList.remove("on");});
+    ON.pubSeq=-1;rvSeq=-1;stopAnim();
+    try{
+      const code=ON.code,p=`rooms/${code}/members/${NET.uid}`;
+      const m=await NET.get(p);if(m&&m.on===false)NET.set(p+"/on",true);
+      ON.unsub&&ON.unsub();ON.unsub=NET.on("rooms/"+code,r=>ONL.onRoom(r));
+      const r=await NET.get("rooms/"+code);
+      if(ON.code!==code)return;
+      if(r&&r.host===NET.uid&&r.status==="game"){if(!G)HOST.restore();if(G)HOST.publish();}
+      ONL.onRoom(r);
+      if(manual)setTimeout(()=>toast("直しました"),300);
+    }catch(e){if(manual)toast("つながりません。電波を確認してね",2600);}
+  },
+  // 🔁 読みこみなおす：ページを読みこみなおして、自動で同じルームに戻る
+  hardReload(){store.set("autoRejoin",{code:ON.code,name:store.get("lastName",""),t:Date.now()});location.reload();},
+  // 見張り番：数秒ごとに「ずれていないか」を確かめて、ずれていたら自動で直す
+  startWatch(){
+    clearInterval(ON.watchT);
+    ON.watchT=setInterval(async()=>{
+      if(!ON.code||document.hidden)return;
+      try{
+        const r=await NET.get("rooms/"+ON.code);if(!r||!ON.code)return;
+        if(r.host===NET.uid&&r.status==="game"){
+          if(!G)HOST.restore();
+          let ps=-1;try{ps=JSON.parse(r.pub||"{}").seq;}catch(e){}
+          if(G&&ps!==G.seq)HOST.publish();
+          if(G)HOST.onRoom(r);
+        }
+        if(r.status==="lobby"){if(cur()!=="room"&&cur()!=="editor")ONL.onRoom(r);return;}
+        let V=null;try{V=JSON.parse(r.pub||"null");}catch(e){}
+        if(!V)return;
+        const want={topic:"topic",pick:"pick",qres:"qres",final:"final",reveal:"reveal"}[V.phase];
+        const modalOpen=!!document.querySelector(".modal.on");
+        if(V.seq>ON.pubSeq||(cur()!==want&&cur()!=="editor"&&!modalOpen&&!(V.phase==="reveal"&&rvSeq===V.R.seq))){ON.pubSeq=-1;if(V.phase!=="reveal")rvSeq=-1;ONL.onRoom(r);}
+      }catch(e){}
+    },4000);
   },
   onRoom(r){
     if(!r||!r.host){toast("ルームがなくなりました");ONL.reset();show("home");return;}
@@ -1475,7 +1542,7 @@ const ONL={
     }
     ONL.reset();show("home");
   },
-  reset(){ON.unsub&&ON.unsub();ON.unsub=null;ON.unConn&&ON.unConn();ON.unConn=null;ON.hostOffAt=0;ON.code=null;ON.isHost=false;ON.room=null;G=null;MODE="local";ME=-1;}
+  reset(){document.body.classList.remove("onl");clearInterval(ON.watchT);ON.unsub&&ON.unsub();ON.unsub=null;ON.unConn&&ON.unConn();ON.unConn=null;ON.hostOffAt=0;ON.code=null;ON.isHost=false;ON.room=null;G=null;MODE="local";ME=-1;}
 };
 $("roomLeave").addEventListener("click",()=>askQuit());
 $("roomShare").addEventListener("click",()=>{try{navigator.clipboard.writeText(`ギリギリランキングであそぼう！ルーム番号：${ON.code}`).then(()=>toast("ルーム番号をコピーしました"));}catch(e){toast("ルーム番号："+ON.code);}});
@@ -1551,13 +1618,8 @@ const HOST={
   // 選ぶ人が抜けていたら、つながっている人に自動でバトンタッチ
   // 切断は12秒たってから「いない」とみなす（一瞬のロックなどで交代させない）
   offSince:{},
-  isOff(mem,uid){
-    if(!mem[uid])return true;
-    if(mem[uid].on!==false){delete HOST.offSince[uid];return false;}
-    const s=HOST.offSince[uid]||(HOST.offSince[uid]=Date.now());
-    if(Date.now()-s<12000){clearTimeout(HOST.offT);HOST.offT=setTimeout(()=>{if(ON.room)HOST.onRoom(ON.room);},12500-(Date.now()-s));return false;}
-    return true;
-  },
+  // 通信が切れても待つ（その人が決めるまで進まない）。「退出」した人だけCPUが代わりに選ぶ
+  isOff(mem,uid){return !mem[uid];},
   fixChooser(r){
     const mem=(r&&r.members)||{},onl=i=>{const p=G.P[i];return p&&!p.cpu&&p.uid&&!HOST.isOff(mem,p.uid);};
     if(onl(G.chooser))return;
@@ -1570,7 +1632,7 @@ const HOST={
     G.P.forEach((p,i)=>{if(p.cpu)return;const v=pk[p.uid];
       const off=HOST.isOff(mem,p.uid);
       if(v!==undefined){if(G.q.cur[i]!==G.q.order[v]&&eSetPick(i,v))changed=true;}
-      // 切断・退出した人はCPUが代わりに選ぶ
+      // 退出した人だけCPUが代わりに選ぶ（切断中は待つ）
       else if(off){if(G.q.cur[i]===undefined){G.q.cur[i]=cpuPick(i,availRanks());changed=true;}}
       else if(G.q.cur[i]!==undefined){delete G.q.cur[i];changed=true;}
     });
@@ -1617,7 +1679,7 @@ let sx=null;$("ruleBody").addEventListener("touchstart",e=>{sx=e.touches[0].clie
 $("ruleBody").addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
   if(dx<-40&&rp<RULES.length-1){rp++;renderRule();}else if(dx>40&&rp>0){rp--;renderRule();}});
 
-window.__giri={TOPICS,parseTopic,buildSample,FMT,get G(){return G;},S,view,ON,NET,HOST,ONL,get VV(){return VV;}};
+window.__giri={show,TOPICS,parseTopic,buildSample,FMT,get G(){return G;},S,view,ON,NET,HOST,ONL,get VV(){return VV;}};
 </script>
 </body>
 </html>
