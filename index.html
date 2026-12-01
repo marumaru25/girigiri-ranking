@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b1b5a">
+<title>ギリギリランキング</title>
+<style>
+:root{
+  --bg1:#2b1b5a;--bg2:#5a2a82;--card:#fffdf7;--ink:#2a2340;--sub:#6b6385;
+  --accent:#ff6b4a;--accent2:#ffc23d;--ok:#1f9e60;--hidden:#ffe7a8;--pub:#ffcfc2;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:fixed;inset:0}
+button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;touch-action:manipulation}
+input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:text}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(10px + var(--safe-t)) 12px calc(10px + var(--safe-b));max-width:560px;margin:0 auto}
+.screen.on{display:flex;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:16px;font-weight:800;font-size:17px;padding:0 14px;transition:transform .08s,filter .15s;white-space:nowrap}
+.btn:active{transform:translateY(3px)}
+.btn.main{background:var(--accent);color:#fff;box-shadow:0 5px 0 #c4462c}
+.btn.sub{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cfc6e3}
+.btn.ghost{background:rgba(255,255,255,.15);color:#fff;min-height:46px;font-size:15px}
+.btn[disabled]{filter:grayscale(1) opacity(.5);pointer-events:none}
+.row{display:flex;gap:10px}
+.grow{flex:1;min-width:0;min-height:0}
+.small{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.18);color:#fff;white-space:nowrap}
+.pill.start{background:var(--accent2);color:var(--ink)}
+/* プレイヤー番号つき丸 */
+.pd{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;color:#fff;font-size:9px;font-weight:900;flex:none;border:1.5px solid #fff;line-height:1}
+.pd.big{width:22px;height:22px;font-size:12px}
+.menu-btn{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font-size:20px;font-weight:900;flex:none}
+
+/* HOME */
+#home{justify-content:center;gap:14px;text-align:center}
+.logo{color:#fff;margin-bottom:6px}
+.logo .big{font-size:44px;font-weight:900;line-height:1.1;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.logo .big span{color:var(--accent2)}
+.logo .catch{margin-top:10px;font-size:14px;opacity:.92;line-height:1.7}
+.ladder-deco{display:flex;justify-content:center;gap:6px;margin:6px 0}
+.ladder-deco i{width:28px;height:36px;border-radius:7px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:900;font-size:13px}
+.ladder-deco i.hot{background:var(--accent2);color:var(--ink);transform:translateY(-7px)}
+
+/* SETUP */
+.head{display:flex;align-items:center;gap:8px;color:#fff;min-height:46px}
+.head h2{font-size:19px;font-weight:900;flex:1;min-width:0}
+.back{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font-size:22px;font-weight:900;flex:none}
+.setup-body{display:flex;flex-direction:column;gap:9px;padding:12px;margin:8px 0;overflow:hidden}
+.label{font-size:13px;font-weight:800;color:var(--sub)}
+.plist{display:flex;flex-direction:column;gap:6px}
+.plist.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.prow{display:flex;align-items:center;gap:5px;background:#f4f1fa;border-radius:12px;padding:5px;min-width:0}
+.prow input{flex:1;min-width:0;border:2px solid transparent;background:#fff;border-radius:9px;padding:5px 7px;height:40px;color:var(--ink)}
+.prow input:focus{outline:none;border-color:var(--accent2)}
+.prow .kind{height:40px;border-radius:9px;padding:0 9px;font-weight:800;font-size:13px;background:#fff;white-space:nowrap;flex:none}
+.prow .kind.cpu{background:#2b1b5a;color:#fff}
+.prow .del{width:30px;height:40px;border-radius:9px;background:#fff;color:#b33;font-weight:900;flex:none}
+.plist.two .kind{padding:0 6px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:#f4f1fa;border-radius:12px;padding:7px 10px;min-height:50px;text-align:left}
+.opt small{font-size:11px;color:var(--sub);font-weight:800}
+.opt b{font-size:15px;font-weight:900}
+.opt b::after{content:" ⇄";color:var(--sub);font-size:11px}
+.opt[disabled]{opacity:.35;pointer-events:none}
+.hint{font-size:11.5px;color:var(--sub);line-height:1.55}
+
+/* TOPIC */
+.topic-card{padding:16px;text-align:center;display:flex;flex-direction:column;gap:9px}
+.topic-cat{align-self:center;background:#f0ecf7;color:var(--sub);font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.topic-title{font-size:25px;font-weight:900;line-height:1.3}
+.topic-q{font-size:14px;color:var(--sub);line-height:1.6}
+.aim{background:#fff3d6;border-radius:12px;padding:9px;font-size:16px;font-weight:900;color:#8a4a00}
+.dir{display:flex;gap:8px;font-size:12.5px;font-weight:800}
+.dir .t{background:#e6f6ee;color:#146b42;border-radius:10px;padding:6px 8px;flex:1}
+.dir .b{background:#ffece6;color:#a93a22;border-radius:10px;padding:6px 8px;flex:1}
+.preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.preview span{font-size:11px;background:#f6f3fb;border-radius:6px;padding:3px 4px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* PASS / READY */
+.center{justify-content:center;align-items:center;text-align:center;gap:16px;color:#fff}
+.pass-avatar{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.pass-name{font-size:28px;font-weight:900}
+.pass-note{font-size:15px;opacity:.9;line-height:1.7}
+.undo{color:#fff;opacity:.8;font-size:13px;font-weight:800;text-decoration:underline;min-height:44px;padding:0 12px}
+.drum{font-size:64px;animation:bounce .6s ease infinite alternate}
+
+/* PICK */
+.pick-top{color:#fff;display:flex;flex-direction:column;gap:5px;padding-bottom:6px}
+.pick-title{font-size:15px;font-weight:900;line-height:1.3;flex:1;min-width:0}
+.pick-meta{display:flex;gap:5px;flex-wrap:wrap}
+.dirbar{display:flex;justify-content:space-between;font-size:11px;font-weight:800;opacity:.92}
+.legend{display:flex;gap:8px;font-size:10.5px;color:#fff;opacity:.85;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:3px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:5px}
+.cell{position:relative;border-radius:10px;background:#fff;box-shadow:0 3px 0 #cfc6e3;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 5px;font-weight:800;font-size:clamp(11px,3.3vw,14px);line-height:1.15;overflow:hidden;min-height:0;min-width:0}
+.cell.long{font-size:clamp(9.5px,2.8vw,12px)}
+.cell .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.cell.long .nm{-webkit-line-clamp:3}
+.cell:active{transform:translateY(2px)}
+.cell.sel{background:var(--accent);color:#fff;box-shadow:0 3px 0 #c4462c;transform:scale(1.04);z-index:2}
+.cell.rev{background:rgba(255,255,255,.22);color:#fff;box-shadow:none;font-weight:700}
+.cell.hid{background:var(--hidden);box-shadow:0 3px 0 #e2c46a}
+.cell.pub{background:var(--pub);box-shadow:0 3px 0 #e8a493}
+.cell .rk{position:absolute;top:1px;left:4px;font-size:10px;font-weight:900}
+.cell.rev .nm,.cell.hid .nm,.cell.pub .nm{margin-top:7px}
+.cell .who{position:absolute;top:2px;right:2px;display:flex;gap:1px}
+.cell .who .pd{width:12px;height:12px;font-size:7.5px;border-width:1px}
+.pick-bottom{padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.selinfo{min-height:40px;background:rgba(0,0,0,.24);color:#fff;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.4;display:flex;align-items:center;gap:8px}
+.selinfo b{color:var(--accent2)}
+
+/* LADDER */
+.ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(15,minmax(0,1fr));gap:3px 6px;flex:1;min-height:0}
+.slot{display:flex;align-items:center;gap:4px;border-radius:8px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);padding:0 5px;font-size:clamp(10px,3vw,12.5px);font-weight:700;min-height:0;min-width:0;overflow:hidden}
+.slot .n{width:22px;flex:none;font-weight:900;text-align:right;font-size:11px}
+.slot .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .v{flex:none;font-size:10px;opacity:.8;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .dots{display:flex;gap:1px;flex:none}
+.slot .dots .pd{width:13px;height:13px;font-size:8px;border-width:1px}
+.slot.open{background:#fff;color:var(--ink)}
+.slot.skip{background:var(--hidden);color:#6b4f00}
+.slot.pub{background:var(--pub);color:var(--ink)}
+.slot.now{outline:3px solid var(--accent2);z-index:2}
+.slot.stop{background:var(--accent);color:#fff;animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
+#qrLadder .slot{flex-wrap:wrap;align-content:center;row-gap:0;line-height:1.1}
+#qrLadder .slot .t{flex:1 1 calc(100% - 50px)}
+#qrLadder .slot .v{max-width:none;flex-basis:100%;padding-left:26px;font-size:9.5px}
+
+/* REVEAL */
+.rv-head{color:#fff;text-align:center;padding:0 0 6px;flex:1;min-width:0}
+.rv-head .big{font-size:17px;font-weight:900;line-height:1.3}
+.rv-head .sub{font-size:12px;opacity:.88;margin-top:2px;line-height:1.4}
+.bigcard{background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;min-height:58px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.bigcard .r{font-size:24px;font-weight:900;color:var(--accent);flex:none;min-width:58px;text-align:center}
+.bigcard .x{flex:1;min-width:0}
+.bigcard .x b{display:block;font-size:19px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bigcard .x small{font-size:12px;color:var(--sub);font-weight:700}
+.bigcard.stop{background:var(--accent);color:#fff}
+.bigcard.stop .r,.bigcard.stop small{color:#fff}
+.bigcard.perfect{background:linear-gradient(90deg,#ffc23d,#ff8a3d);color:#2a2340}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-top:7px}
+.scores.many{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sc{display:flex;align-items:center;gap:5px;background:#fff;border-radius:10px;padding:4px 7px;font-size:12.5px;font-weight:800;min-height:34px;min-width:0}
+.scores.many .sc{min-height:30px;font-size:11px;padding:3px 5px;gap:3px}
+.sc .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .pt{white-space:nowrap;font-size:12px}
+.sc .pt.q{color:#8a6a00}
+.sc .pt.m{color:#c4462c}
+.sc .pt.z{color:var(--ok)}
+.scores.many .tagnow{display:none}
+.rv-foot{padding-top:8px;display:flex;gap:8px}
+/* question result list */
+.qlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-top:7px}
+.qlist.one{grid-template-columns:1fr}
+.qi{background:#fff;border-radius:10px;padding:4px 8px;min-width:0}
+.qi .top{display:flex;align-items:center;gap:5px;font-weight:900;font-size:13px}
+.qi .top .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .bd{font-size:10px;color:var(--sub);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* FINAL */
+.res-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;justify-content:center}
+.res{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:7px 10px}
+.res .pos{width:30px;height:30px;border-radius:50%;background:#f0ecf7;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.res.win{box-shadow:0 0 0 3px var(--accent2)}
+.res.win .pos{background:var(--accent2)}
+.res .nm{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .detail{font-size:11px;color:var(--sub);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .tot{font-weight:900;font-size:17px;color:#c4462c;white-space:nowrap}
+.awards{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.award{background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crown{font-size:42px;text-align:center;animation:bounce 1s ease infinite alternate}
+@keyframes bounce{to{transform:translateY(-6px)}}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(20,10,40,.74);display:none;align-items:center;justify-content:center;padding:calc(14px + var(--safe-t)) 12px calc(14px + var(--safe-b));z-index:50}
+.modal.on{display:flex;animation:fadeIn .2s}
+.sheet{width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;gap:10px;padding:14px;background:#3a2470;border-radius:20px;color:#fff}
+.sheet.light{background:var(--card);color:var(--ink)}
+.sheet h3{font-size:17px;font-weight:900}
+.closeb{min-height:44px!important;font-size:14px!important}
+.rules{font-size:14px;line-height:1.65;display:flex;flex-direction:column;gap:8px;min-height:230px}
+.rules .step{display:flex;gap:8px;align-items:flex-start}
+.rules .num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
+.rules .ex{background:#f4f1fa;border-radius:10px;padding:8px 10px;font-size:13px}
+.rules .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid #ddd}
+.rulepages{display:flex;justify-content:center}
+.rulepages i{width:28px;height:24px;display:flex;align-items:center;justify-content:center}
+.rulepages i::after{content:"";width:9px;height:9px;border-radius:50%;background:#d9d1ea}
+.rulepages i.on::after{background:var(--accent)}
+.tlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.tlist button{display:flex;align-items:center;background:#f4f1fa;border-radius:9px;padding:0 8px;font-size:13px;font-weight:800;text-align:left;overflow:hidden;min-height:0;white-space:nowrap;text-overflow:ellipsis;border-left:5px solid var(--cc)}
+.tlist button span{overflow:hidden;text-overflow:ellipsis}
+.tlist button.used{opacity:.45}
+.tlist button.cur{background:var(--accent2)}
+.menu-list{display:flex;flex-direction:column;gap:10px}
+.toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:800;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
+.confirm-box{text-align:center}
+.confirm-box .msg{font-size:15px;font-weight:800;line-height:1.6}
+.rotate{display:none}
+@media (orientation:landscape) and (max-height:500px){
+  .rotate{display:flex;position:fixed;inset:0;z-index:999;background:var(--bg1);color:#fff;align-items:center;justify-content:center;font-size:20px;font-weight:900;text-align:center;line-height:1.8}
+}
+@media (max-height:620px){
+  .logo .big{font-size:36px}.grid{gap:4px}.btn{min-height:46px}.crown{display:none}.res{padding:5px 10px}
+  .bigcard{min-height:50px;padding:5px 10px}.bigcard .x b{font-size:17px}
+}
+@media (min-width:700px) and (min-height:900px){
+  .screen{max-width:680px}.cell{font-size:17px}.cell.long{font-size:14px}.slot{font-size:15px}.slot .v{font-size:13px}.sc{font-size:15px}.topic-title{font-size:30px}
+}
+
+.plist.two .prow{gap:3px;padding:4px}
+.plist.two .pd.big{width:18px;height:18px;font-size:10px}
+.plist.two .kind{padding:0;width:32px}
+.plist.two .del{width:24px}
+.plist.two .prow input{padding:5px 5px}
+.scores.many .sc{flex-wrap:wrap;row-gap:0;min-height:36px}
+.scores.many .sc .nm{flex:1 1 50%}
+.scores.many .sc .pt{flex-basis:100%;font-size:10.5px}
+#qrLadder .slot .t{flex:1 1 calc(100% - 30px)}
+#qrLadder .slot .v{order:2;flex:1 1 0;min-width:0;padding-left:26px}
+#qrLadder .slot .dots{order:3}
+.qlist.many .bd{display:none}
+.qlist.many .qi{padding:5px 8px}
+.res-list.many{gap:4px}
+.res-list.many .res{padding:3px 10px}
+.res-list.many .pos{width:24px;height:24px;font-size:13px}
+#final.many .crown{display:none}
+
+/* ---- v3 追加 ---- */
+.src{font-size:11px;color:var(--sub);font-weight:700}
+.home-btns{display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field input,.field textarea{border:2px solid #e4def0;background:#fff;border-radius:12px;padding:8px 10px;color:var(--ink);font-size:16px;font-family:inherit;width:100%}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--accent2)}
+.field textarea{flex:1;min-height:0;resize:none;line-height:1.45}
+.code-big{font-size:44px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-align:center;font-family:ui-monospace,Menlo,monospace}
+.mlist{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:hidden}
+.mrow{display:flex;align-items:center;gap:8px;background:#f4f1fa;border-radius:12px;padding:6px 9px;font-weight:800;font-size:14px;min-height:40px}
+.mrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .tag{font-size:11px;color:var(--sub);white-space:nowrap}
+.mrow .off{opacity:.45}
+.mrow button{width:32px;height:32px;border-radius:8px;background:#fff;color:#b33;font-weight:900}
+.waitbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.waitbar .pd{opacity:.35}
+.waitbar .pd.done{opacity:1}
+.tsec{grid-column:1/-1;font-size:12px;font-weight:900;color:var(--sub);display:flex;align-items:center;justify-content:space-between;min-height:0}
+.tlist .mk{background:#fff1d6;border-left-color:var(--accent2);justify-content:center;font-weight:900}
+.tlist .cust{position:relative}
+.tlist .edit{margin-left:auto;font-size:11px;color:var(--sub);flex:none;padding-left:4px}
+.counter{font-size:12px;font-weight:800;color:var(--sub)}
+.counter.ng{color:#c4462c}
+.hostnote{font-size:13px;color:#fff;opacity:.9;text-align:center;font-weight:800;min-height:46px;display:flex;align-items:center;justify-content:center}
+.topic-title{font-size:clamp(19px,6.2vw,25px);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.tlist{display:flex!important;flex-direction:column;gap:8px}
+.tchips{display:flex;flex-wrap:wrap;gap:5px;flex:none}
+.tchip{min-height:36px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:900;background:#f0ecf7;color:var(--sub);border:2px solid transparent}
+.tchip.on{background:var(--cc);color:#fff}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:6px;flex:1;min-height:0;align-content:start}
+.tgrid button{display:flex;align-items:center;background:#f4f1fa;border-radius:10px;padding:0 9px;font-size:13.5px;font-weight:800;text-align:left;overflow:hidden;white-space:nowrap;border-left:5px solid var(--cc);min-height:44px}
+.tgrid button span{overflow:hidden;text-overflow:ellipsis}
+.tgrid button.used{opacity:.45}.tgrid button.cur{background:var(--accent2)}
+.tgrid .mk{background:#fff1d6;border-left-color:var(--accent2);justify-content:center;font-weight:900}
+.badge{display:inline-block;font-size:10px;font-weight:900;background:var(--accent2);color:var(--ink);border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+</style>
+</head>
+<body>
+<div class="rotate">📱<br>スマホを縦向きにしてね</div>
+
+<!-- HOME -->
+<section class="screen on" id="home">
+  <div class="logo">
+    <div class="ladder-deco"><i>27</i><i>28</i><i class="hot">29</i><i>30</i></div>
+    <div class="big">ギリギリ<br><span>ランキング</span></div>
+    <div class="catch">ランキングの中から「いちばん下の順位」を当てろ！<br>ギリギリをねらうほど失点が少ない読み合いゲーム</div>
+  </div>
+  <div class="home-btns">
+    <button class="btn main" id="goSetup">📱 1台であそぶ</button>
+    <button class="btn main" id="goOnline" style="background:#2f7de0;box-shadow:0 5px 0 #1c56a3">🌐 みんなのスマホであそぶ</button>
+    <div class="row"><button class="btn sub grow" id="goRules">？ あそびかた</button><button class="btn sub grow" id="goMake">✏️ お題を作る</button></div>
+  </div>
+  <div class="small" style="color:#fff;opacity:.75;text-align:center">お題 <span id="homeCount"></span>種類（食べもの・キャラ・おでかけ…）＋じぶんで作ったお題</div>
+</section>
+
+<!-- SETUP (local) -->
+<section class="screen" id="setup">
+  <div class="head"><button class="back" data-go="home" aria-label="もどる">‹</button><h2>メンバーと設定</h2></div>
+  <div class="card setup-body grow" id="setupBody">
+    <div class="label">参加者（🙂/🤖タップで人⇄CPU・チーム名もOK）</div>
+    <div class="plist" id="plist"></div>
+    <div class="row"><button class="btn sub grow" id="addHuman" style="min-height:44px;font-size:14px">＋ 人</button><button class="btn sub grow" id="addCpu" style="min-height:44px;font-size:14px">＋ CPU</button></div>
+    <div class="label">設定（タップで切りかえ）</div>
+    <div class="opts" id="optsLocal"></div>
+    <div class="hint" id="setupHint"></div>
+  </div>
+  <button class="btn main" id="startGame">お題を決める ▶</button>
+</section>
+
+<!-- ONLINE ENTRY -->
+<section class="screen" id="online">
+  <div class="head"><button class="back" data-go="home" aria-label="もどる">‹</button><h2>みんなのスマホであそぶ</h2></div>
+  <div class="card setup-body" style="gap:12px">
+    <div class="field"><span class="label">あなたの名前</span><input id="onName" maxlength="8" placeholder="なまえ"></div>
+    <button class="btn main" id="onCreate">👑 ルームを作る</button>
+    <div class="label" style="text-align:center">または 友だちのルームに入る</div>
+    <div class="row"><div class="field grow"><input id="onCode" inputmode="numeric" maxlength="4" placeholder="4けたの番号" style="text-align:center;letter-spacing:.2em;font-weight:900"></div><button class="btn sub" id="onJoin" style="width:110px">入る</button></div>
+    <div class="hint" id="onMsg">ルームを作ると4けたの番号が出ます。友だちはその番号で入れます。</div>
+  </div>
+</section>
+
+<!-- ROOM LOBBY -->
+<section class="screen" id="room">
+  <div class="head"><button class="back" id="roomLeave" aria-label="退出">‹</button><h2>ルーム</h2><button class="menu-btn" id="roomShare" aria-label="番号をコピー">📋</button></div>
+  <div class="card setup-body grow">
+    <div class="label" style="text-align:center">ルーム番号（友だちに教えてね）</div>
+    <div class="code-big" id="roomCode"></div>
+    <div class="label">参加者 <span id="roomCount"></span></div>
+    <div class="mlist" id="roomMembers"></div>
+    <div class="row" id="roomCpuRow"><button class="btn sub grow" id="roomAddCpu" style="min-height:44px;font-size:14px">＋ CPUを入れる</button></div>
+    <div class="opts" id="optsRoom"></div>
+  </div>
+  <button class="btn main" id="roomStart">スタート ▶</button>
+  <div class="hostnote" id="roomWait" style="display:none">ホストがスタートするのを待っています…</div>
+</section>
+
+<!-- TOPIC -->
+<section class="screen" id="topic">
+  <div class="head"><button class="back" id="topicBack" aria-label="もどる">‹</button><h2 id="topicHead"></h2><button class="menu-btn" data-menu aria-label="メニュー">≡</button></div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:12px">
+    <div class="card topic-card">
+      <div class="topic-cat" id="tCat"></div>
+      <div class="topic-title" id="tTitle"></div>
+      <div class="topic-q" id="tQ"></div>
+      <div class="aim" id="tAim"></div>
+      <div class="dir"><div class="t" id="tTop"></div><div class="b" id="tBot"></div></div>
+      <div class="preview" id="tPrev"></div>
+      <div class="src" id="tSrc"></div>
+    </div>
+    <div class="row" id="topicCtl"><button class="btn ghost grow" id="reroll">🎲 別のお題</button><button class="btn ghost grow" id="pickList">📋 一覧から選ぶ</button></div>
+  </div>
+  <button class="btn main" id="topicOk" style="margin-top:10px">このお題でスタート ▶</button>
+  <div class="hostnote" id="topicWait" style="display:none">ホストがお題を選んでいます…</div>
+</section>
+
+<!-- PASS -->
+<section class="screen center" id="pass">
+  <div class="pass-avatar" id="passAv"></div>
+  <div class="pass-name" id="passName"></div>
+  <div class="pass-note" id="passNote"></div>
+  <button class="btn main" id="passGo" style="width:100%;max-width:340px"></button>
+  <button class="undo" id="passUndo"></button>
+</section>
+
+<!-- READY -->
+<section class="screen center" id="ready">
+  <div class="drum">🥁</div>
+  <div class="pass-name">全員えらんだ！</div>
+  <div class="pass-note">スマホをみんなが見える所に置いてね<br>準備ができたら…</div>
+  <button class="btn main" id="readyGo" style="width:100%;max-width:340px">せーので公開！</button>
+  <button class="undo" id="readyUndo"></button>
+</section>
+
+<!-- PICK -->
+<section class="screen" id="pick">
+  <div class="pick-top">
+    <div class="row" style="align-items:center;gap:8px"><div class="pick-title" id="pkTitle"></div><button class="menu-btn" data-menu aria-label="メニュー">≡</button></div>
+    <div class="pick-meta" id="pkMeta"></div>
+    <div class="dirbar"><span id="pkTop"></span><span id="pkBot"></span></div>
+    <div class="legend"><span><i style="background:#fff"></i>選べる</span><span><i style="background:var(--hidden)"></i>🔒選択ずみ(順位ひみつ)</span><span><i style="background:var(--pub)"></i>📌失点公開</span><span><i style="background:rgba(255,255,255,.3)"></i>公開ずみ</span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="pick-bottom">
+    <div class="selinfo" id="selinfo"></div>
+    <div class="row">
+      <button class="btn ghost" id="openLadder" style="min-height:52px;padding:0 12px">📊 順位表</button>
+      <button class="btn main grow" id="decide" disabled></button>
+    </div>
+  </div>
+</section>
+
+<!-- REVEAL -->
+<section class="screen" id="reveal">
+  <div class="row" style="align-items:flex-start;gap:8px"><div class="rv-head"><div class="big" id="rvBig"></div><div class="sub" id="rvSub"></div></div><button class="menu-btn" data-menu aria-label="メニュー">≡</button></div>
+  <div class="bigcard" id="rvCard"></div>
+  <div class="ladder" id="rvLadder"></div>
+  <div class="scores" id="rvScores"></div>
+  <div class="rv-foot"><button class="btn ghost" id="rvSkip" style="min-height:52px;width:118px"></button><button class="btn main grow" id="rvNext" disabled></button></div>
+</section>
+
+<!-- QUESTION RESULT -->
+<section class="screen" id="qres">
+  <div class="row" style="align-items:flex-start;gap:8px"><div class="rv-head"><div class="big" id="qrBig"></div><div class="sub">ぜんぶの順位を公開！ 黄色＝だれかが選んだ候補（行をタップで全文）</div></div><button class="menu-btn" data-menu aria-label="メニュー">≡</button></div>
+  <div class="ladder" id="qrLadder"></div>
+  <div class="qlist" id="qrScores"></div>
+  <div class="rv-foot"><button class="btn main grow" id="qrNext"></button></div>
+</section>
+
+<!-- FINAL -->
+<section class="screen" id="final">
+  <div class="crown">👑</div>
+  <div class="rv-head" style="flex:none"><div class="big" id="fnBig"></div><div class="sub">合計失点が少ないほど上位！</div></div>
+  <div class="res-list" id="fnList"></div>
+  <div class="awards" id="fnAwards"></div>
+  <div class="row" style="padding-top:10px"><button class="btn sub" id="fnHome" style="width:96px">トップ</button><button class="btn ghost" id="fnCopy" style="min-height:52px">📋</button><button class="btn main grow" id="fnAgain">🔁 もう一回</button></div>
+</section>
+
+<!-- EDITOR -->
+<section class="screen" id="editor">
+  <div class="head"><button class="back" id="edBack" aria-label="もどる">‹</button><h2 id="edHead">お題を作る</h2><button class="menu-btn" id="edImport" aria-label="コードから追加" style="font-size:13px;width:auto;padding:0 10px">📥 コード</button></div>
+  <div class="card setup-body grow" style="gap:8px">
+    <div class="field"><span class="label">お題の名前</span><input id="edTitle" maxlength="24" placeholder="例：クラスで人気の給食"></div>
+    <div class="row">
+      <div class="field grow"><span class="label">1位＝いちばん…</span><input id="edTop" maxlength="8" placeholder="人気"></div>
+      <div class="field grow"><span class="label">最下位＝いちばん…</span><input id="edBot" maxlength="8" placeholder="人気がない"></div>
+    </div>
+    <div class="row" style="align-items:center"><span class="label grow">ランキング（1行に1つ・1位から順に）</span><span class="counter" id="edCount"></span></div>
+    <div class="field grow"><textarea id="edItems" placeholder="カレー&#10;あげパン&#10;ハンバーグ&#10;…（10〜30個）"></textarea></div>
+    <div class="row"><button class="btn sub grow" id="edDelete" style="min-height:46px;font-size:14px;color:#c4462c">🗑 削除</button><button class="btn sub grow" id="edShare" style="min-height:46px;font-size:14px">📤 共有コード</button></div>
+  </div>
+  <button class="btn main" id="edSave">保存する</button>
+</section>
+
+<!-- MODALS -->
+<div class="modal" id="mLadder"><div class="sheet" role="dialog" aria-modal="true" style="height:100%">
+  <div class="row" style="align-items:center"><h3 class="grow">📊 いまの順位表</h3><button class="btn ghost closeb" data-close="mLadder">とじる</button></div>
+  <div class="small" style="opacity:.88">白＝公開ずみ　黄＝だれかが選んだ（順位ひみつ）　ピンク＝失点公開　—＝まだ秘密</div>
+  <div class="ladder" id="mLadderBody"></div>
+</div></div>
+
+<div class="modal" id="mRules"><div class="sheet light" role="dialog" aria-modal="true">
+  <div class="row" style="align-items:center"><h3 class="grow" id="ruleTitle"></h3><button class="btn sub closeb" data-close="mRules">とじる</button></div>
+  <div class="rules" id="ruleBody"></div>
+  <div class="rulepages" id="rulePages"></div>
+  <div class="row"><button class="btn sub grow" id="rulePrev">‹ もどる</button><button class="btn main grow" id="ruleNext"></button></div>
+</div></div>
+
+<div class="modal" id="mTopics"><div class="sheet light" role="dialog" aria-modal="true" style="height:100%">
+  <div class="row" style="align-items:center"><h3 class="grow">お題を選ぶ</h3><button class="btn sub closeb" data-close="mTopics">とじる</button></div>
+  <div class="tlist" id="tList"></div>
+</div></div>
+
+<div class="modal" id="mMenu"><div class="sheet light" role="dialog" aria-modal="true">
+  <div class="row" style="align-items:center"><h3 class="grow">メニュー</h3><button class="btn sub closeb" data-close="mMenu">とじる</button></div>
+  <div class="menu-list">
+    <button class="btn sub" id="mnRules">📖 ルールを見る</button>
+    <button class="btn sub" id="mnColors">🎨 色の見かた</button>
+    <button class="btn sub" id="mnSkipWait" style="display:none">⏩ 未回答の人はCPUにまかせる</button>
+    <button class="btn sub" id="mnQuit" style="color:#c4462c">🏠 ゲームをやめる</button>
+  </div>
+</div></div>
+
+<div class="modal" id="mImport"><div class="sheet light" role="dialog" aria-modal="true">
+  <div class="row" style="align-items:center"><h3 class="grow">📥 共有コードから追加</h3><button class="btn sub closeb" data-close="mImport">とじる</button></div>
+  <div class="field"><textarea id="impText" rows="5" placeholder="GIRI1: から始まるコードを貼りつけてね"></textarea></div>
+  <button class="btn main" id="impGo">追加する</button>
+</div></div>
+
+<div class="modal" id="mConfirm"><div class="sheet light confirm-box" role="dialog" aria-modal="true">
+  <div class="msg" id="cfMsg"></div>
+  <div class="row"><button class="btn sub grow" id="cfNo">やめない</button><button class="btn main grow" id="cfYes">OK</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================
+   Firebase 設定：連想ババ抜きと同じ firebaseConfig をここに貼る
+   （Realtime Database のルールに girigiri を追加してね）
+   ===================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDkkiaL3GAPAczISAyAgevfDVR7NPHg-G4",
+  authDomain: "rensou-babanuki.firebaseapp.com",
+  databaseURL: "https://rensou-babanuki-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "rensou-babanuki",
+  storageBucket: "rensou-babanuki.firebasestorage.app",
+  messagingSenderId: "880546294105",
+  appId: "1:880546294105:web:40f5a45435fbbc9e9ec448"
+};
+const FIREBASE_VER="13.4.0";
+
+const PREFS = [
+ ["北海道",522.5,83424],["青森",123.8,9646],["岩手",121.1,15275],["宮城",230.2,7282],["秋田",96.0,11638],["山形",106.8,9323],["福島",183.3,13784],
+ ["茨城",286.7,6097],["栃木",193.3,6408],["群馬",193.9,6362],["埼玉",734.5,3798],["千葉",628.4,5157],["東京",1404.8,2194],["神奈川",923.7,2416],
+ ["新潟",220.1,12584],["富山",103.5,4248],["石川",113.3,4186],["福井",76.7,4191],["山梨",81.0,4465],["長野",204.8,13562],["岐阜",197.9,10621],
+ ["静岡",363.3,7777],["愛知",754.2,5173],["三重",177.0,5774],["滋賀",141.4,4017],["京都",257.8,4612],["大阪",883.8,1905],["兵庫",546.5,8401],
+ ["奈良",132.4,3691],["和歌山",92.3,4725],["鳥取",55.3,3507],["島根",67.1,6708],["岡山",188.8,7114],["広島",280.0,8479],["山口",134.2,6113],
+ ["徳島",72.0,4147],["香川",95.0,1877],["愛媛",133.5,5676],["高知",69.2,7104],["福岡",513.5,4987],["佐賀",81.1,2441],["長崎",131.2,4131],
+ ["熊本",173.8,7409],["大分",112.4,6341],["宮崎",107.0,7735],["鹿児島",158.8,9187],["沖縄",146.7,2282]
+];
+const prefName = n => n==="北海道"?n:n==="東京"?"東京都":(n==="大阪"||n==="京都")?n+"府":n+"県";
+
+const COUNTRIES = [ // [名前, 人口(百万人), 面積(万km²)]
+ ["インド",1438,328.7],["中国",1422,960],["アメリカ",340,983.4],["インドネシア",278,191.1],["パキスタン",240,79.6],["ナイジェリア",224,92.4],
+ ["ブラジル",216,851.6],["バングラデシュ",173,14.8],["ロシア",144,1709.8],["メキシコ",128.5,196.4],["エチオピア",126.5,110.4],["日本",123.3,37.8],
+ ["フィリピン",117.3,30.0],["エジプト",112.7,100.2],["コンゴ民主共和国",102.3,234.5],["ベトナム",98.9,33.1],["イラン",89.2,162.9],["トルコ",85.8,78.4],
+ ["ドイツ",83.3,35.8],["タイ",71.8,51.3],["イギリス",67.7,24.4],["フランス",64.8,55.2],["南アフリカ",60.4,122.1],["イタリア",59.0,30.2],
+ ["ケニア",55.1,58.0],["コロンビア",52.1,114.2],["韓国",51.7,10.0],["スペイン",47.5,50.6],["アルゼンチン",45.8,278.0],["カナダ",38.8,998.5],
+ ["オーストラリア",26.4,769.2],["台湾",23.9,3.6],["カザフスタン",19.6,272.5],["オランダ",17.6,4.2],["スウェーデン",10.6,45.0],["スイス",8.8,4.1],
+ ["シンガポール",5.9,0.0735],["ニュージーランド",5.2,26.8],["モンゴル",3.4,156.4],["アイスランド",0.39,10.3]
+];
+
+const TOKYO=[35.690,139.692];
+const CITIES = [["大阪",34.686,135.520],["札幌",43.064,141.347],["福岡",33.590,130.402],["那覇",26.212,127.681],["ソウル",37.567,126.978],["北京",39.904,116.407],
+ ["上海",31.230,121.474],["台北",25.033,121.565],["香港",22.319,114.169],["バンコク",13.756,100.502],["シンガポール",1.352,103.820],["ニューデリー",28.614,77.209],
+ ["ドバイ",25.205,55.271],["モスクワ",55.756,37.617],["ロンドン",51.507,-0.128],["パリ",48.857,2.352],["ローマ",41.903,12.496],["ベルリン",52.520,13.405],
+ ["カイロ",30.044,31.236],["ケープタウン",-33.925,18.424],["ニューヨーク",40.713,-74.006],["ロサンゼルス",34.052,-118.244],["ホノルル",21.307,-157.858],
+ ["シドニー",-33.869,151.209],["オークランド（NZ）",-36.849,174.763],["リオデジャネイロ",-22.907,-43.173],["ブエノスアイレス",-34.604,-58.382],
+ ["メキシコシティ",19.433,-99.133],["バンクーバー",49.283,-123.121],["ハノイ",21.028,105.854],["マニラ",14.599,120.984],["グアム",13.444,144.794],
+ ["ウラジオストク",43.116,131.882],["イスタンブール",41.008,28.978],["ナイロビ",-1.292,36.822]];
+const CAPS = [["札幌市（北海道）",43.064,141.347],["青森市",40.824,140.740],["盛岡市（岩手）",39.704,141.153],["仙台市（宮城）",38.269,140.872],["秋田市",39.719,140.102],
+ ["山形市",38.240,140.363],["福島市",37.750,140.468],["水戸市（茨城）",36.342,140.447],["宇都宮市（栃木）",36.566,139.884],["前橋市（群馬）",36.391,139.061],
+ ["さいたま市",35.857,139.649],["千葉市",35.605,140.123],["横浜市（神奈川）",35.448,139.643],["新潟市",37.902,139.023],["富山市",36.695,137.211],
+ ["金沢市（石川）",36.594,136.626],["福井市",36.065,136.222],["甲府市（山梨）",35.664,138.568],["長野市",36.651,138.181],["岐阜市",35.391,136.722],
+ ["静岡市",34.977,138.383],["名古屋市（愛知）",35.180,136.907],["津市（三重）",34.730,136.509],["大津市（滋賀）",35.004,135.869],["京都市",35.021,135.756],
+ ["大阪市",34.686,135.520],["神戸市（兵庫）",34.691,135.183],["奈良市",34.685,135.833],["和歌山市",34.226,135.168],["鳥取市",35.504,134.238],
+ ["松江市（島根）",35.472,133.051],["岡山市",34.662,133.935],["広島市",34.396,132.459],["山口市",34.186,131.471],["徳島市",34.066,134.559],
+ ["高松市（香川）",34.340,134.043],["松山市（愛媛）",33.842,132.766],["高知市",33.560,133.531],["福岡市",33.607,130.418],["佐賀市",33.249,130.299],
+ ["長崎市",32.745,129.874],["熊本市",32.790,130.742],["大分市",33.238,131.613],["宮崎市",31.911,131.424],["鹿児島市",31.560,130.558],["那覇市（沖縄）",26.212,127.681]];
+function dist(a,b){const R=6371,r=x=>x*Math.PI/180;const dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+
+/* 文字列データ: "名前=値" を「;」区切り。表示を変えたいときは "名前=値=表示" */
+const TOPICS = [
+ {src:"CREX ご当地キャラ人気ランキング（2025年・グランプリ成績や話題性などから作成）",cat:"キャラ",title:"ゆるキャラ人気ランキング",q:"人気のご当地キャラ（ゆるキャラ）は？",top:"人気",bot:"人気がない",fmt:"crank",asc:true,
+  data:"くまモン（熊本県）=1;ふなっしー（千葉県船橋市）=2;ひこにゃん（滋賀県彦根市）=3;しんじょう君（高知県須崎市）=4;ぐんまちゃん（群馬県）=5;チーバくん（千葉県）=6;さのまる（栃木県佐野市）=7;しまねっこ（島根県）=8;カパル（埼玉県志木市）=9;バリィさん（愛媛県今治市）=10;ふっかちゃん（埼玉県深谷市）=11;うなりくん（千葉県成田市）=12;与一くん（栃木県大田原市）=13;ころう君（熊本県）=14;みきゃん（愛媛県）=15;メロン熊（北海道夕張市）=16;むすび丸（宮城県）=17;出世大名家康くん（静岡県浜松市）=18;さるぼぼ（岐阜県飛騨高山）=19;あゆコロちゃん（神奈川県厚木市）=20;とちまるくん（栃木県）=21;アルクマ（長野県）=22;きいちゃん（和歌山県）=23;滝ノ道ゆずる（大阪府箕面市）=24;しっぺい（静岡県磐田市）=25;やなな（岐阜県岐阜市）=26;ずーしーほっきー（北海道北斗市）=27;わんこきょうだい（岩手県）=28;せんとくん（奈良県）=29"},
+ {src:"外務省ほか（国土の面積）",cat:"地理",title:"面積の大きい国",q:"国土が広い国・地域はどれ？",top:"広い",bot:"せまい",fmt:"man_km2",items:()=>COUNTRIES.map(c=>[c[0],c[2]])},
+ {src:"国土地理院（都道府県の面積）",cat:"地理",title:"面積の大きい都道府県",q:"面積が広い都道府県はどれ？",top:"広い",bot:"せまい",fmt:"km2",items:()=>PREFS.map(p=>[prefName(p[0]),p[2]])},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "好きな寿司ネタ", "q": "みんなが好きな寿司ネタは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "マグロ=1;鮭・サーモン=2;中トロ=3;炙りサーモン=4;ねぎとろ=5;大トロ=6;いくら=7;エビ=8;ハマチ=9;ぶり=10;鯛=11;鉄火巻き=12;甘エビ=13;エンガワ=14;カルビ=15;イカ=16;ホタテ=17;いなり寿司=18;いくらの醤油漬け=19;たまご焼き=20;たこ=21;アジ=22;ウナギ=23;かつお=24;天ぷら=25;穴子=26;カンパチ=27;しめさば=28;赤エビ=29;ハンバーグ=30;真鯛（マダイ）=31;つぶ貝=32;恵方巻き=33;のどぐろ=34;しらす=35;とうもろこし=36;ボタンエビ=37;かっぱ巻き=38"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "好きなおにぎりの具", "q": "みんなが好きなおにぎりの具は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "鮭・サーモン=1;塩=2;ツナマヨ=3;いくら=4;カルビ=5;おかか（かつおぶし）=6;辛子明太子=7;昆布の佃煮=8;鶏の唐揚げ=9;ねぎとろ=10;たらこ=11;梅干し=12;いくらの醤油漬け=13;釜揚げしらす=14;のりの佃煮=15;肉味噌=16;海老マヨ=17;天ぷら=18;角煮=19;高菜漬け=20;卵黄の醤油漬け=21;海苔（のり）=22;ちりめん山椒=23;爆弾おにぎり=24;ねぎ味噌=25;赤飯=26;ミートボール=27;わかめ=28;チャーシュー（焼豚）=29;悪魔のおにぎり=30;すじこ=31;昆布=32;鳥五目=33;マグロ=34;牛の時雨煮=35;納豆=36;ちりめんじゃこ=37;牛タン=38;生ハム=39;ひじき=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "駄菓子", "q": "みんなが好きな駄菓子は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ポテトフライ フライドチキン味=1;蒲焼さん太郎=2;おやつカルパス=3;ガブリチュウ グレープ味=4;ブタメン とんこつ味=5;じゃがりこ サラダ=6;ヤンヤンつけボー=7;ヤングドーナツ=8;ビッグカツ スペシャルソース味=9;キャベツ太郎=10;ねるねるねるね ブドウあじ=11;じゃが塩バター=12;すっぱいレモンにご用心！=13;ベビースターラーメン チキン味=14;ヨーグレット=15;マーブルチョコレート=16;うまい棒 コーンポタージュ味=17;ヤッターメン=18;うまい棒 たこ焼味=19;タラタラしてんじゃねーよ 激辛味=20;フルーツの森=21;パチパチパニック！グレープ味=22;ビックカツ とんかつソース味=23;おにぎりせんべい=24;チョコバット=25;ラムネ=26;スーパーBIGチョコ=27;ミニコーラ=28;フィリックスフーセンガム=29;ごえんがあるよ=30;わなげチョコレート=31;フエラムネ ぶどう=32;コーンポタージュ=33;超ひもQ コーラ＆ソーダ味=34;ぷくぷくたい チョコ エアインチョコ=35;焼肉さん太郎=36;ポテトスナック ステーキ味=37;カットよっちゃん=38;餅太郎=39;あわだま ソーダキャンディ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "スナック菓子", "q": "みんなが好きなスナック菓子は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "じゃがりこ サラダ=1;ポテトチップス コンソメパンチ=2;堅あげポテト うすしお味=3;ポテトチップス のりしお=4;ピザポテト=5;ポテトチップス うすしお味=6;サッポロポテト つぶつぶベジタブル=7;サッポロポテト バーベQあじ=8;とんがりコーン あっさり塩=9;プリングルズ サワークリーム＆オニオン=10;ポテコ うましお味=11;ポテロング＜しお味＞=12;キャベツ太郎=13;じゃがりこ チーズ=14;ハッピーターン=15;ポテトチップス のり塩=16;チップスター うすしお味=17;堅あげポテト ブラックペッパー=18;スティックカラムーチョ ホットチリ味=19;じゃがりこ じゃがバター=20;かっぱえびせん=21;ポテトチップス 九州しょうゆ=22;カラムーチョチップス ホットチリ味=23;ポッキー<極細>=24;おっとっと＜うすしお味＞=25;ポテトフライ フライドチキン味=26;パウダー250％ ハッピーターン=27;かっぱえびせん 紀州の梅=28;ベビースター ドデカイラーメン チキン=29;マイクポップコーン バターしょうゆ味=30;亀田の柿の種=31;さやえんどう しお味=32;ポテトチップス しあわせバター=33;キャラメルコーン=34;ベビースター ラーメンおつまみ ラーメン＆ピーナッツ=35;オーザック あっさり塩味=36;すっぱムーチョチップス さっぱり梅味=37;すっぱムーチョチップス さっぱりビネガー味=38;プリッツ＜旨サラダ＞=39;ポッキー チョコレート=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "チョコのお菓子", "q": "みんなが好きなチョコ菓子は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ブラックサンダー=1;キットカット（ミニ）=2;たけのこの里=3;アルフォート=4;きのこの山=5;トッポ=6;カントリーマアム バニラ＆ココア=7;小さなチョコパイ=8;パイの実=9;コアラのマーチ チョコレート=10;チョコパイ=11;ポッキー チョコレート=12;アーモンドチョコレート=13;ガルボ チョコ=14;小枝＜ミルク＞=15;紗々=16;ポッキー<極細>=17;ガルボ つぶ練り苺=18;クランキー=19;マカダミアチョコ=20;しみチョココーン=21;ガーナミルク=22;ルマンド=23;メルティーキッス フルーティー濃いちご=24;チョコフレーク=25;キットカット ミニ オトナの甘さ=26;いちごポッキー=27;オレオ バニラクリーム=28;シルベーヌ=29;日清シスコ チョコフレーク=30;カレ・ド・ショコラ フレンチミルク=31;ストロベリーチョコレート=32;ホルン ミルクショコラ=33;キットカット ミニ オトナの甘さ 濃い抹茶=34;ベイク＜ショコラ＞=35;プチ チョコラングドシャ=36;チョコバット=37;ビッテ ミルクショコラ=38;メルティーキッス プレミアムショコラ=39;白いダース=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "市販のアイス", "q": "みんなが好きなアイスは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ピノ=1;板チョコアイス=2;PARM チョコレート=3;パピコ チョココーヒー=4;雪見だいふく=5;チョコモナカジャンボ=6;クーリッシュ バニラ=7;パリパリバー＜バニラ＞=8;エッセル スーパーカップ 超バニラ=9;ピノ チョコアソート=10;ハーゲンダッツ ミニカップ クッキー＆クリーム=11;ザ・クレープ チョコ＆バニラ=12;ガツン=13;とみかん=14;MOW バニラ=15;アイスの実 ぶどう=16;ガリガリ君 ソーダ=17;爽 バニラ=18;エッセルスーパーカップ チョコクッキー=19;ビスケットサンド=20;アイスの実 巨峰=21;ハーゲンダッツ クリスピーサンド キャラメルクラシック=22;ハーゲンダッツ ミニカップ バニラ=23;ジャイアントコーン チョコナッツ=24;ジャイアントコーン クッキー＆チョコ=25;サクレ レモン=26;サンデーカップ＜パリパリチョコ＞=27;ハーゲンダッツ ミニカップ マカデミアナッツ=28;パナップ マルチパック=29;ハーゲンダッツ ミニカップ ストロベリー=30;パピコマルチパック=31;パピコ ホワイトサワー=32;サーティワン ポーションカップ ポッピングシャワー=33;クーリッシュ×カルピス=34;ガーナチョコ＆クッキーサンド=35;ハーゲンダッツ ミニカップ グリーンティー=36;ブラックサンダーアイス=37;ジャージー牛乳ソフト=38;駄菓子屋さんのメロンボール=39;ビエネッタ バニラ=40;ジャイアントコーン 大人の濃厚ショコラ=41"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "サーティワンのフレーバー", "q": "みんなが好きなサーティワンのフレーバーは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ポッピングシャワー=1;クッキーアンドクリーム=2;チョップドチョコレート=3;キャラメルリボン=4;ラブポーションサーティワン=5;ベリーベリーストロベリー=6;オレンジソルベ=7;ストロベリーチーズケーキ=8;コットンキャンディ=9;マスクメロン=10;バニラ=11;ロッキーロード®=12;チョコレート=13;抹茶=14;チョコレートミント=15;バナナアンドストロベリー=16;ダイキュリーアイス=17;りんごソルベ=18;レモンシャーベット=19;ヤミー！ グレープ=20;ジャモカコーヒー=21;ナッツトゥユー=22;ジャモカアーモンドファッジ=23;レインボーシャーベット=24;ラムレーズン=25;大納言あずき=26;サーティワン スイカサマー=27;スーパーチョコミント=28;さくら=29;バーガンディーチェリー=30;パンプキンプリン=31;ザッハトルテ=32;デビルズケーキ=33;クイーンオブナッツピスタチオ=34;カフェデカスタルト=35"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "カップ麺", "q": "みんなが好きなカップ麺は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "カップヌードル シーフードヌードル=1;カップヌードル=2;日清のどん兵衛 きつねうどん=3;カップヌードル カレー=4;カップヌードル チリトマトヌードル=5;日清焼そばU.F.O.=6;わかめラーメン ごま・しょうゆ=7;赤いきつねうどん 東=8;蒙古タンメン中本 辛旨味噌=9;ブタメン とんこつ味=10;すみれ 札幌濃厚味噌=11;一平ちゃん夜店の焼そば=12;カップヌードル 欧風チーズカレー=13;塩らーめんどんぶり=14;ペヤング ソースやきそば=15;日清のどん兵衛 天ぷらそば=16;ごつ盛り ソース焼そば=17;麺づくり 鶏だし塩=18;麺づくり 鶏ガラ醤油=19;ラ王 背脂濃コク醤油=20;凄麺 ねぎみその逸品=21;緑のたぬき天そば 東=22;カップヌードル パクチー香るトムヤムクン=23;でかまる バリシャキ！ もやし味噌ラーメン=24;麺づくり 合わせ味噌=25;スーパーカップMAX しょうゆラーメン=26;チキンラーメン どんぶり=27;日清麺職人 醤油=28;スーパーカップ1.5倍 豚キムチラーメン=29;金ちゃんヌードル=30;焼豚ラーメン=31;カップスター 味噌=32;凄麺 京都背脂醤油味=33;マルちゃん正麺 芳醇こく醤油=34;カップスター しょうゆ=35;スーパーカップ1.5倍 濃コクとんこつラーメン=36;カップヌードル 味噌=37;カップヌードル しお=38;日清ラ王 背脂コク醤油=39;出前一丁 どんぶり=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "炭酸ジュース", "q": "みんなが好きな炭酸飲料は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "三ツ矢サイダー=1;ファンタ グレープ=2;コカ・コーラ=3;カルピスソーダ=4;C.C.レモン=5;オロナミンC=6;スプライト=7;ファンタ オレンジ=8;オランジーナ=9;マッチ=10;ファンタ メロンソーダ=11;POP メロンソーダ=12;カナダドライ ジンジャーエール=13;キリンレモン=14;がぶ飲み メロンクリームソーダ=15;ファンタ ふるふるシェイカー グレープ=16;デカビタC=17;リアルゴールド=18;ドデカミン=19;ペプシコーラ=20;デカビタC ダブルスーパーチャージ=21;リアルゴールド レモン=22;ライフガード=23;ファンタ ふるふるシェイカー オレンジ=24;スコール=25;レモンスカッシュ=26;マウンテンデュー=27;キレートレモン=28;ペプシ Jコーラ=29;メッツ ライチ=30;三ツ矢 くちどけマンゴー=31;C1000 ビタミンレモン=32;レッドブル エナジードリンク=33;モンスターエナジー=34;ビックルソーダ=35;メッツ グレープフルーツ=36;三ツ矢サイダー ゼロストロング=37;モンスター エナジー パイプラインパンチ=38;ファンタ 白桃=39;キレートレモンスパークリング=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "菓子パン", "q": "みんなが好きな菓子パンは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "北海道チーズ蒸しケーキ=1;ホワイトデニッシュショコラ=2;ミニスナックゴールド=3;薄皮 クリームパン=4;ふわふわちぎりパン（チョコクリーム）=5;スナックパン チョコ=6;まるごとソーセージ=7;薄皮つぶあんぱん=8;アップルパイ=9;薄皮 チョコパン=10;特撰チョコチップメロンパン=11;ランチパック ピーナッツ=12;ネオバターロール=13;さっくり食感！メロンパン=14;チョコチップスナック=15;大福みたいなホイップあんぱん=16;特撰メロンパン=17;マロン＆マロン=18;大きなメンチカツ=19;ランチパック ミルクチョコレート=20;ソフトマフィンケーキ=21;カレーパン=22;チョコレートデニッシュ=23;チョコチップメロンパン=24;スイートブール=25;ナイススティック=26;コッペパン つぶあん＆マーガリン=27;チョココロネ=28;あんぱん=29;スイートチョコ=30;ジャンボむしケーキ プレーン=31;ぶどうぱん=32;レーズンロール=33;チョコクロワッサン=34;ミルクチュロッキー 北海道産牛乳=35;たっぷりクリームパン=36;大きなハム＆たまご=37;しっとりレモンパン=38;牛乳サンド=39;酒種 チーズクリーム=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "給食メニュー", "q": "みんなが好きだった給食は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "鶏の唐揚げ=1;カレーライス=2;きなこ揚げパン=3;フルーツポンチ=4;わかめご飯=5;味噌ラーメン=6;揚げ餃子=7;カレーうどん=8;冷凍みかん=9;ABCスープ=10;ゼリー=11;プリン=12;醤油ラーメン=13;白米=14;肉じゃが=15;ハンバーガー=16;シューアイス=17;うどん=18;麻婆豆腐=19;餃子=20;ソフト麺=21;ナン=22;焼きそば=23;豚汁=24;手巻き寿司=25;ミートソーススパゲッティ=26;チャーハン（炒飯）=27;手羽先の唐揚げ=28;おにぎり=29;ちくわの磯辺揚げ=30;ソースカツ丼（福井県）=31;クリームシチュー=32;ワンタンスープ=33;ヨーグルト=34;そぼろ丼=35;ナポリタン=36;さばのみそ煮=37;ミルメーク=38;あじフライ=39;炊き込みご飯=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "お弁当のおかず", "q": "みんなが好きなお弁当のおかずは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "鶏の唐揚げ=1;たまご焼き=2;ハンバーグ=3;ミートボール=4;ウインナー=5;春巻き=6;豚の生姜焼き=7;ちくわの磯辺揚げ=8;グラタン=9;エビフライ=10;ポテトサラダ=11;アスパラのベーコン巻き=12;筑前煮=13;きんぴらごぼう=14;ブロッコリー=15;枝豆=16;ほうれん草のバター炒め=17;かぼちゃの煮付け=18;オニオンリングフライ=19;ニンジンシリシリ=20;大学芋=21;フライドチキン=22;ちくわ=23;はんぺんフライ=24;鮭・サーモン=25;梅干し=26;たこ焼き=27;チキン南蛮=28;だし巻き=29;あじフライ=30;ホイコーロウ（回鍋肉）=31;しょうが焼き=32;トマトパスタ=33;肉巻きおにぎり=34"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "おでんの具", "q": "みんなが好きなおでんの具は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "大根（おでん）=1;たまご=2;もち巾着=3;しらたき（糸こんにゃく）=4;こんにゃく（おでん）=5;牛すじ=6;ちくわ（おでん）=7;厚揚げ=8;はんぺん=9;がんもどき（がんも）=10;さつまあげ=11;たこ串=12;じゃがいも（おでん）=13;ちくわぶ=14;ウインナー=15;つみれ・つくね=16;ごぼう巻き（ごぼ天）=17;ロールキャベツ（おでん）=18;うずらの卵=19;うどん=20;ウインナー巻き=21;昆布巻=22;焼き豆腐=23;つくね（おでん）=24;ぎょうざ巾着=25;半熟玉子=26;手羽元（手羽肉）=27;里芋=28;だし巻き玉子=29;うどん巾着=30;シュウマイ=31;あさり=32;海老しんじょう=33;豚バラ=34;しいたけ=35;タケノコ=36;黒はんぺん=37;三色天=38;いか団子=39;イイダコ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "鍋料理", "q": "みんなが好きな鍋は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "すき焼き=1;しゃぶしゃぶ=2;キムチ鍋=3;寄せ鍋=4;おでん鍋=5;もつ鍋=6;味噌鍋=7;水炊き=8;ちゃんこ鍋=9;湯豆腐=10;海鮮鍋=11;豆乳鍋=12;鶏鍋=13;常夜鍋=14;きりたんぽ鍋=15;ミルフィーユ鍋=16;トマト鍋=17;石狩鍋（秋味鍋）=18;キムチチゲ=19;塩鍋=20;カレー鍋=21;土手鍋=22;鶏つくね鍋=23;火鍋=24;ごま担々鍋=25;はりはり鍋=26;ゴマ豆乳鍋=27;豆乳坦々鍋=28;とろろ鍋=29;まる鍋（すっぽん鍋）=30;桜鍋=31;ジビエ鍋=32"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "果物", "q": "みんなが好きな果物は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "いちご（ストロベリー）=1;みかん=2;マスカット=3;ぶどう=4;梨=5;桃=6;りんご=7;パイナップル=8;さくらんぼ=9;バナナ=10;メロン=11;マンゴー=12;スイカ=13;キウイ=14;オレンジ=15;ブルーベリー=16;夕張メロン=17;夏みかん=18;アメリカンチェリー=19;柿=20;レモン=21;ライチ=22;洋梨=23;いよかん=24;ポンカン=25;グレープフルーツ=26;びわ=27;ラズベリー=28;デコポン=29;すもも=30;プルーン=31;ゆず=32;いちじく=33;ココナッツ=34;スターフルーツ=35;シークワーサー=36;ざくろ=37;ドラゴンフルーツ=38;アセロラ=39;キンカン=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "野菜", "q": "みんなが好きな野菜は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "じゃがいも=1;さつまいも=2;とうもろこし=3;きゅうり=4;トマト=5;枝豆=6;かぼちゃ=7;もやし=8;ミニトマト=9;ブロッコリー=10;玉ねぎ=11;キャベツ=12;レタス=13;オクラ=14;ほうれん草=15;白菜=16;大根=17;にんじん=18;たけのこ=19;ピーマン=20;ねぎ=21;レンコン=22;ナス=23;アスパラガス=24;ニラ=25;大豆もやし=26;バジル=27;ごぼう=28;小松菜=29;パプリカ=30;かぶ=31;しいたけ=32;水菜=33;豆苗=34;にんにく=35;唐辛子=36;高菜=37;春菊=38"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "食べもの", "title": "中華料理", "q": "みんなが好きな中華料理は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "餃子=1;チャーハン（炒飯）=2;ショウロンポウ（小籠包）=3;肉まん（豚まん）=4;麻婆豆腐=5;春巻き=6;北京ダック（北京烤鴨）=7;エビチリ（干焼蝦仁）=8;杏仁豆腐=9;ホイコーロウ（回鍋肉）=10;タンタンメン（担々麺）=11;醤油ラーメン=12;チンジャオロース（青椒肉絲）=13;ユーリンチー（油淋鶏）=14;酢豚=15;フカヒレスープ=16;麻婆茄子=17;麻婆春雨=18;八宝菜=19;上海蟹=20;胡麻団子=21;グオパー（中華おこげ）=22;よだれ鶏（口水鶏）=23;鶏脚=24;ヤージューシーミールー（椰汁西米露）=25;麻婆丼=26;中華丼=27;天津飯=28;バンバンジー（棒棒鶏）=29;排骨麺=30;蛇肉湯=31;凉拌海蜇=32;ピータン粥（皮蛋痩肉粥）=33;空芯菜の中華炒め=34;ヤーシュエ（鴨血）=35;東方一角=36"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "お店", "title": "ファミレス", "q": "みんなが好きなファミレスは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "サイゼリヤ=1;びっくりドンキー=2;Royal Host（ロイヤルホスト）=3;COCO'S（ココス）=4;ガスト=5;Denny's（デニーズ）=6;バーミヤン=7;ジョイフル=8;炭焼きレストランさわやか=9;ステーキガスト=10;ブロンコビリー=11;やよい軒=12;和食さと=13;ジョリーパスタ=14;夢庵=15;ジョナサン=16;ビッグボーイ=17;ベーカリーレストランサンマルク（サンマルク）=18;グラッチェガーデンズ=19;華屋与兵衛=20;ピッツェリア馬車道=21;とんでん=22;フレンドリー=23;まるまつ=24;ステーキ宮=25;ポポラマーマ=26;木曽路=27;かごの屋=28;藍屋=29;オリーブの丘=30;ステーキハウスフォルクス=31;不二家レストラン=32;ベーカリーレストラン神戸屋=33;杵屋=34;ステーキハンバーグ＆サラダバー けん=35"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "お店", "title": "ラーメンチェーン", "q": "みんなが好きなラーメンチェーンは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ラーメン山岡家=1;来来亭=2;ラーメン横綱=3;丸源ラーメン=4;天下一品=5;一蘭=6;くるまやラーメン=7;ラーメンショップ=8;スガキヤ=9;博多一風堂=10;神座=11;幸楽苑=12;蒙古タンメン中本=13;らあめん花月嵐=14;六厘舎=15;ラーメン魁力屋=16;熱烈中華食堂 日高屋=17;バーミヤン=18;うま屋=19;味の時計台=20;吉村家=21;とんこつラーメン博多風龍=22;ラーメン四天王=23;ばり馬=24;金龍ラーメン=25;元祖ニュータンタンメン本舗=26;とんこつラーメンの龍の家=27;らーめん山頭火=28;壱角家=29;田所商店=30;れんげ食堂Toshu=31;喜多方ラーメン坂内 小法師=32;つけめんTETSU=33;東秀=34;春日亭=35;哲麺=36;ラーメン二郎=37;萬力屋=38;蔵出し味噌 麺屋壱正=39;ラッキーピエロ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "お店", "title": "回転寿司チェーン", "q": "みんなが好きな回転寿司は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "魚べい=1;はま寿司=2;スシロー=3;すし銚子丸=4;くら寿司=5;がってん寿司=6;回転寿しトリトン=7;にぎり長次郎=8;金沢まいもん寿司=9;大起水産回転寿司=10;回転寿司みさき（旧海鮮三崎港）=11;元気寿司=12;かっぱ寿司=13;すしざんまい=14;廻鮮江戸前すし 魚魚丸=15;回し寿司 活=16;もりもり寿し=17;魚屋路=18;にぎりの徳兵衛=19;元祖寿司=20;すしバリュー=21;力丸=22;たいの鯛=23;武蔵丸=24;独楽寿司=25;旬楽=26;回転寿しクリッパー=27;廻るすしざんまい=28;まぐろ人=29;タフ=30;しーじゃっく=31"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "ジブリのキャラ", "q": "みんなが好きなジブリキャラは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ハク（千と千尋の神隠し）=1;ハウル=2;大トトロ=3;アシタカ=4;ジジ（魔女の宅急便）=5;ナウシカ=6;サン（もののけ姫）=7;リン（千と千尋の神隠し）=8;カルシファー=9;バロン（猫の恩返し）=10;パズー=11;キキ（魔女の宅急便）=12;天沢聖司=13;ネコバス=14;シータ（天空の城ラピュタ）=15;荻野千尋=16;マーニー（思い出のマーニー）=17;テト（風の谷のナウシカ）=18;まっくろくろすけ=19;モロの君=20;草壁サツキ=21;マルクル=22;ヤックル=23;アリエッティ=24;中トトロ=25;ドーラ（天空の城ラピュタ）=26;小トトロ=27;ポニョ=28;ムスカ=29;ポルコ・ロッソ=30;釜爺=31;草壁メイ=32;小松崎海=33;ユパ・ミラルダ=34;ウルスラ（魔女の宅急便）=35;里見菜穂子=36;ソフィー・ハッター=37;ヒン=38;銭婆=39;カンタのばあちゃん=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "エンタメ", "title": "ジブリ映画", "q": "みんなが好きなジブリ作品は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "天空の城ラピュタ=1;千と千尋の神隠し=2;もののけ姫=3;魔女の宅急便=4;風の谷のナウシカ=5;となりのトトロ=6;紅の豚=7;ハウルの動く城=8;耳をすませば=9;猫の恩返し=10;借りぐらしのアリエッティ=11;コクリコ坂から=12;思い出のマーニー=13;崖の上のポニョ=14;風立ちぬ=15;ルパン三世 カリオストロの城=16;平成狸合戦ぽんぽこ=17;火垂るの墓=18;ゲド戦記=19;かぐや姫の物語=20;未来少年コナン=21;おもひでぽろぽろ=22;君たちはどう生きるか=23;パンダコパンダ=24;ホーホケキョとなりの山田くん=25;劇場版 アーヤと魔女=26"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "ディズニーのキャラ", "q": "みんなが好きなディズニーキャラは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "プー（クマのプーさん）=1;ダッフィー=2;チップ＆デール（ミッキー＆フレンズ）=3;ジェラトーニ=4;ベイマックス=5;スティッチ=6;ドナルドダック=7;ステラ・ルー=8;ラプンツェル（塔の上のラプンツェル）=9;アリエル（リトル・マーメイド）=10;エルサ（アナと雪の女王）=11;ミッキーマウス=12;ニック・ワイルド=13;シェリーメイ=14;ベル（美女と野獣）=15;ジュディ・ホップス=16;マリー（おしゃれキャット）=17;ジーニー（アラジン）=18;エイリアン（リトル・グリーン・メン）=19;ミニーマウス=20;ジャスミン（アラジン）=21;オラフ（アナと雪の女王）=22;リーナ・ベル=23;シンデレラ（シンデレラ）=24;ウッディ=25;ダンテ（ダンボ）=26;プルート（ミッキー＆フレンズ）=27;アナ（アナと雪の女王）=28;ヴァネロペ・フォン・シュウィーツ=29;ピグレット=30;ニモ（ファインディング・ニモ）=31;ハム（トイ・ストーリー）=32;パスカル（塔の上のラプンツェル）=33;スノーギース=34;クラッシュ（ファインディング・ニモ）=35;アリス（ふしぎの国のアリス）=36;エンジェル（リロ＆スティッチ）=37;グーフィー=38;サリー（ジェームズ・P・サリバン）=39;ティンカーベル=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "エンタメ", "title": "ディズニー映画", "q": "みんなが好きなディズニー映画は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "リメンバー・ミー=1;塔の上のラプンツェル=2;ズートピア=3;アラジン=4;ベイマックス=5;美女と野獣=6;トイ・ストーリー=7;モンスターズ・インク=8;アナと雪の女王=9;リトル・マーメイド=10;トイ・ストーリー3=11;ライオン・キング=12;モアナと伝説の海=13;アナと雪の女王2=14;シンデレラ（1950年）=15;シュガー・ラッシュ=16;くまのプーさん=17;レミーのおいしいレストラン=18;ファインディング・ニモ=19;シンデレラ（2015年）=20;Mr.インクレディブル=21;蒸気船ウィリー=22;ノートルダムの鐘=23;ふしぎの国のアリス=24;トイ・ストーリー2=25;ピーター・パン（1953年）=26;プリンセスと魔法のキス=27;カーズ=28;モンスターズ・ユニバーシティ=29;ヘラクレス（1997年）=30;眠れる森の美女=31;インサイド・ヘッド=32;ナイトメアー・ビフォア・クリスマス=33;アナと雪の女王／エルサのサプライズ=34;わんわん物語=35;インクレディブル・ファミリー=36;美女と野獣（2017年）=37;ファインディング・ドリー=38;シュガー・ラッシュ：オンライン=39;リロ・アンド・スティッチ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "マリオのキャラ", "q": "みんなが好きなマリオシリーズのキャラは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ヨッシー（マリオシリーズ）=1;キノピオ=2;テレサ=3;ロゼッタ姫=4;ルイージ=5;ヘイホー=6;キノピコ=7;ノコノコ（マリオシリーズ）=8;マリオ（スーパーマリオブラザース）=9;クッパ（マリオシリーズ）=10;クッパ Jr.=11;ボムへい=12;キングテレサ=13;デイジー（任天堂キャラ）=14;クリボー（マリオシリーズ）=15;チコ=16;パタパタ=17;キラー（マリオシリーズ）=18;ピーチ=19;カロン（マリオシリーズ）=20;プクプク=21;キャッピー（マリオシリーズ）=22;ドンキーコング=23;パックンフラワー=24;チョロプー=25;ハナチャン=26;ワンワン=27;ガボン（マリオシリーズ）=28;ディディーコング=29;レミー（クッパ7人衆）=30;トゲゾー=31;ジュゲム（マリオシリーズ）=32;ラリー（クッパ7人衆）=33;ハンマーブロス=34;トッテン=35;カメック=36;ゲッソー=37;メット（マリオシリーズ）=38;ブーメランブロス=39;ルドウィッグ（クッパ7人衆）=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "かわいいポケモン", "q": "かわいいと思われているポケモンは？", "top": "かわいい", "bot": "かわいくない", "fmt": "crank", "asc": true, "data": "イーブイ=1;ニンフィア=2;グレイシア=3;ロコン（アローラのすがた）=4;リーフィア=5;ミュウ=6;ジラーチ=7;ピチュー=8;ポッチャマ=9;チラーミィ=10;チラチーノ=11;ブラッキー=12;ブースター=13;エモンガ=14;ピカチュウ=15;エーフィ=16;ニャオハ=17;サーナイト=18;ガラルポニータ=19;フシギダネ=20;ホゲータ=21;シャワーズ=22;アチャモ=23;デデンネ=24;ロコン=25;モクロー=26;ラティアス=27;マホイップ=28;ラプラス=29;プリン=30;ヒトカゲ=31;カイリュー=32;カビゴン=33;ヒノアラシ=34;ミジュマル=35;ゾロア=36;シェイミ（ランドフォルム）=37;ワンパチ=38;ゼニガメ=39;ドレディア=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "アンパンマンのキャラ", "q": "みんなが好きなアンパンマンのキャラは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ばいきんまん=1;ロールパンナ=2;コキンちゃん=3;メロンパンナ=4;ドキンちゃん=5;アンパンマン=6;カレーパンマン=7;ジャムおじさん=8;てんどんまん=9;あかちゃんまん=10;カバオくん=11;しょくぱんまん=12;チーズ=13;かびるんるん=14;バタコさん=15;ホラーマン=16;おむすびまん=17;かまめしどん=18;クリームパンダ=19;ハンバーガーキッド=20;シチューおばさん=21;こむすびまん=22;鉄火のコマキちゃん=23;いくらどんちゃん=24;ソフトクリームマン=25;カツドンマン=26;ダテマキマン=27;キララ=28;鉄火のマキちゃん=29;バイキン仙人=30;アンパンマン号=31;怪獣アンコラ=32;コアンコラ=33;ドクター・ヒヤリ=34;カップケーキちゃん=35;おくらちゃん=36;うなどんまん=37;だだんだん=38;オムライスくん=39;ポッポちゃん=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "ドラえもんのキャラ", "q": "みんなが好きなドラえもんのキャラは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ドラえもん=1;ミニドラ=2;野比のび太=3;源静香=4;ドラミ=5;おばあちゃん=6;ジャイアン（剛田武）=7;王ドラ=8;ユカタン=9;骨川スネ夫=10;ドラニコフ=11;ピッポ=12;ジャイアンの母ちゃん=13;ドラ・ザ・キッド=14;しずかのママ=15;野比のび助=16;出木杉英才=17;セワシ=18;エル・マタドーラ=19;野比玉子=20;フー子=21;ドラリーニョ=22;ドラメッド三世=23;神成さん=24;先生=25;スネ夫のママ=26;タイムパトロール=27;キー坊=28;ミイ=29;ドラパン=30;ジャイ子=31;はる夫=32;ドラ子=33;クレア=34;精霊王ギガゾンビ=35;ミッカ=36;茂手もて夫=37;骨川スネ吉=38;スネ夫のパパ=39;ペコ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "キャラ", "title": "欲しいひみつ道具", "q": "みんなが欲しいドラえもんのひみつ道具は？", "top": "欲しい", "bot": "欲しくない", "fmt": "crank", "asc": true, "data": "四次元ポケット=1;どこでもドア=2;もしもボックス=3;グルメテーブルかけ=4;タケコプター=5;ミニドラえもん=6;タイムマシン（ひみつ道具）=7;お医しゃさんカバン=8;とうめいマント=9;とりよせバッグ=10;スペアポケット=11;ほんやくコンニャク=12;タイムふろしき=13;アンキパン=14;会いたいヒト回転寿司=15;フエルミラー=16;あらかじめ日記=17;タイムテレビ=18;スモールライト=19;空気砲=20;桃太郎印のきびだんご=21;魔法事典=22;ビッグライト=23;コピーロボット=24;あいあいパラソル=25;インスタントミニチュア製造カメラ=26;きせかえカメラ=27;人生やりなおし機=28;ソノウソホント=29;通りぬけフープ=30;宇宙完全大百科と端末機=31;フエール銀行=32;ひらりマント=33;悪魔のパスポート=34;ハツメイカー=35;名刀電光丸=36;おざしきつりぼり=37;ころばし屋=38;ブラックホールペンとホワイトホールペン=39;ハッスルねじ巻き=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "エンタメ", "title": "神アニメ", "q": "おもしろいと思われているアニメは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "進撃の巨人=1;僕のヒーローアカデミア=2;呪術廻戦=3;HUNTER×HUNTER（マッドハウス版）=4;DEATH NOTE=5;葬送のフリーレン=6;鋼の錬金術師 FULLMETAL ALCHEMIST=7;ヴァイオレット・エヴァーガーデン=8;新世紀エヴァンゲリオン=9;STEINS GATE=10;コードギアス 反逆のルルーシュR2=11;薬屋のひとりごと=12;斉木楠雄のΨ難=13;暗殺教室=14;あの日見た花の名前を僕達はまだ知らない。=15;SLAM DUNK=16;無職転生 ～異世界行ったら本気だす～=17;サマータイムレンダ=18;【推しの子】=19;魔法少女まどか☆マギカ=20;涼宮ハルヒの憂鬱=21;ジョジョの奇妙な冒険=22;青春ブタ野郎はバニーガール先輩の夢を見ない=23;名探偵コナン=24;NARUTO -ナルト- 疾風伝=25;ハイキュー!!=26;Dr.STONE=27;ブルーロック=28;文豪ストレイドッグス=29;転生したらスライムだった件=30;メイドインアビス=31;四月は君の嘘=32;夏目友人帳=33;化物語=34;この素晴らしい世界に祝福を！=35;かぐや様は告らせたい～天才たちの恋愛頭脳戦～=36;ぼっち・ざ・ろっく！=37;五等分の花嫁=38;Re:ゼロから始める異世界生活=39;やはり俺の青春ラブコメはまちがっている。=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "エンタメ", "title": "名作RPG", "q": "みんなが好きなRPGは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "クロノ・トリガー=1;ドラゴンクエストV 天空の花嫁=2;ファイナルファンタジーVII=3;ドラゴンクエストIII そして伝説へ…=4;ドラゴンクエストXI 過ぎ去りし時を求めて=5;ファイナルファンタジーX=6;ドラゴンクエストIV 導かれし者たち=7;UNDERTALE=8;MOTHER2 ギーグの逆襲=9;ファイナルファンタジーVI=10;ドラゴンクエストVIII 空と海と大地と呪われし姫君=11;ペルソナ5=12;天外魔境2 MANJIMARU=13;ゼノギアス=14;幻想水滸伝2=15;MOTHER=16;ファイナルファンタジーIV=17;グランディア=18;ロマンシング サ・ガ2=19;スーパーマリオRPG=20;ファイナルファンタジーVII REMAKE=21;天外魔境 ZIRIA=22;ファイナルファンタジーIX=23;キングダム ハーツII=24;ドラゴンクエストVI 幻の大地=25;ファイナルファンタジーV=26;テイルズ オブ ファンタジア=27;桃太郎伝説=28;ファイナルファンタジータクティクス=29;ヴァルキリープロファイル=30;ドラゴンクエストII 悪霊の神々=31;ゼルダの伝説 神々のトライフォース=32;ロマンシング サ・ガ3=33;ポポロクロイス物語=34;アークザラッド2=35;LUNAR シルバースターストーリー=36;大神=37;キングダム ハーツ=38;Xenoblade ゼノブレイド=39;ファイナルファンタジーIII=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "おでかけ", "title": "ディズニーシーのアトラクション", "q": "みんなが好きなディズニーシーのアトラクションは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "トイ・ストーリー・マニア！=1;ソアリン：ファンタスティック・フライト=2;インディ・ジョーンズ・アドベンチャー：クリスタルスカルの魔宮=3;センター・オブ・ジ・アース=4;シンドバッド・ストーリーブック・ヴォヤッジ=5;タワー・オブ・テラー=6;アクアトピア=7;レイジングスピリッツ=8;ニモ&フレンズ・シーライダー=9;タートル・トーク=10;海底２万マイル=11;ジャスミンのフライングカーペット=12;フランダーのフライングフィッシュコースター=13;マジックランプシアター=14;キャラバンカルーセル=15;ディズニーシー・エレクトリックレールウェイ=16;ディズニーシー・トランジットスチーマーライン=17;ストームライダー=18;マーメイドラグーンシアター=19;ヴェネツィアン・ゴンドラ=20;ブローフィッシュ・バルーンレース=21;ワールプール=22;ジャンピン・ジェリーフィッシュ=23;フォートレス・エクスプロレーション=24;ピーターパンのネバーランドアドベンチャー=25;スカットルのスクーター=26;アリエルのプレイグラウンド=27;アナとエルサのフローズンジャーニー=28;ラプンツェルのランタンフェスティバル=29;ビッグシティ・ヴィークル=30"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "おでかけ", "title": "USJのアトラクション", "q": "みんなが好きなUSJのアトラクションは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー=1;アメージング・アドベンチャー・オブ・スパイダーマン・ザ・ライド4K3D=2;ハリウッド・ドリーム・ザ・ライド=3;ミニオン・ハチャメチャ・ライド=4;ザ・フライング・ダイナソー=5;ジュラシック・パーク・ザ・ライド=6;ジョーズ=7;マリオカート ～クッパ城の挑戦状～=8;ウォーターワールド=9;スペース・ファンタジー・ザ・ライド=10;ハリウッド・ドリーム・ザ・ライド〜バッグドロップ〜=11;ミニオン・ハチャメチャ・ワールド=12;エルモのゴーゴー・スケートボード=13;スヌーピーのグレート・レース=14;バック・トゥ・ザ・フューチャー・ザ・ライド=15;ミニオン・ハチャメチャ・アイス=16;フライト・オブ・ザ・ヒッポグリフ=17;フライング・スヌーピー=18;プレイング・ウィズおさるのジョージ=19;バックドラフト=20;ターミネーター2 3-D=21;モッピーのバルーン・トリップ=22;進撃の巨人XRライド=23;エヴァンゲリオン XRライド=24;ミニオン・スーパー・グリーティング=25;ヨッシー・アドベンチャー=26;セサミストリート4-Dムービーマジック=27;ミニオン・ハチャメチャ・グリーティング=28;シング・オン・ツアー=29;ユニバーサル・モンスター・ロックンロール・ショー=30;貞子 ～呪われたアトラクション～=31;ジョジョの奇妙な冒険・ザ・リアル 4-D DIOの世界=32;ハローキティーのカップケーキ・ドリーム=33;マイ・フレンド・ダイナソー=34"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "おでかけ", "title": "遊園地・テーマパーク", "q": "みんなが好きな遊園地は？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "東京ディズニーランド=1;ユニバーサル・スタジオ・ジャパン（USJ）=2;東京ディズニーシー=3;富士急ハイランド=4;よみうりランド=5;ナガシマスパーランド=6;鈴鹿サーキット モートピア=7;志摩スペイン村=8;ハウステンボス=9;レゴランド・ジャパン・リゾート=10;アドベンチャーワールド=11;キッザニア東京=12;那須ハイランドパーク=13;ひらかたパーク=14;サンリオピューロランド=15;東京ドームシティ アトラクションズ=16;横浜・八景島シーパラダイス=17;よこはまコスモワールド=18;浅草花やしき=19;東京サマーランド=20;グリーンランド（遊園地）=21;浜名湖パルパル=22;芝政ワールド=23;八木山ベニーランド=24;西武園ゆうえんち=25;郡山カルチャーパーク=26;横浜アンパンマンこどもミュージアム＆モール=27;東条湖おもちゃ王国=28;生駒山上遊園地=29;東京ジョイポリス=30;レオマリゾート/ニューレオマワールド=31;サントピアワールド=32;さがみ湖リゾート プレジャーフォレスト=33;こんにゃくパーク=34;みろくの里=35;太陽公園=36;ラグーナテンボス=37;白樺リゾート池の平ファミリーランド=38;ブラジリアンパーク鷲羽山ハイランド=39;白い恋人パーク=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "おでかけ", "title": "行きたい海外の観光地", "q": "みんなが行きたい海外の観光地は？", "top": "行きたい", "bot": "行きたくない", "fmt": "crank", "asc": true, "data": "ホノルル（アメリカ）=1;パリ（フランス）=2;ヴェネツィア（イタリア）=3;シンガポール=4;バリ島（インドネシア）=5;バンコク（タイ）=6;ローマ（イタリア）=7;台北（台湾）=8;ロンドン（イギリス）=9;シドニー（オーストラリア）=10;ベルリン（ドイツ）=11;ウィーン（オーストリア）=12;ワイキキ（アメリカ）=13;バンクーバー（カナダ）=14;九份（台湾）=15;ストックホルム（スウェーデン）=16;パタヤ（タイ）=17;ソウル（韓国）=18;サグラダ・ファミリア（スペイン）=19;プラハ（チェコ）=20;ニューヨーク（アメリカ）=21;コペンハーゲン（デンマーク）=22;バルセロナ（スペイン）=23;アテネ（ギリシャ）=24;上海（中国）=25;ブリュッセル（ベルギー）=26;サメット島（タイ）=27;クラビ（タイ）=28;マイエンフェルト（スイス）=29;マドリード（スペイン）=30;モン・サン・ミシェル（フランス）=31;チェンマイ（タイ）=32;ザルツブルク（オーストリア）=33;アムステルダム（オランダ）=34;エディンバラ（スコットランド）=35;リオデジャネイロ（ブラジル）=36;カイロ（エジプト）=37;サハラ砂漠=38;アマルフィ海岸（イタリア）=39;フィレンツェ（イタリア）=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "いきもの", "title": "かわいい動物", "q": "かわいいと思われている動物は？", "top": "かわいい", "bot": "かわいくない", "fmt": "crank", "asc": true, "data": "シマエナガ=1;レッサーパンダ=2;オコジョ（ヤマイタチ）=3;ネコ（イエネコ）=4;ジャンガリアンハムスター=5;ハリネズミ=6;ウサギ=7;カワウソ=8;ロボロフスキーハムスター=9;イヌ=10;ホワイトタイガー=11;ヒヨコ=12;シャチ=13;ジャイアントパンダ=14;キツネ=15;ラッコ=16;フェレット=17;ゴールデンハムスター=18;チンチラ=19;コウテイペンギン=20;フェネックギツネ=21;オオカミ=22;トラ=23;リス=24;ゴマフアザラシ=25;コガタペンギン（フェアリーペンギン）=26;シロイルカ=27;ホッキョクギツネ=28;シロフクロウ=29;モモンガ=30;スズメ=31;カクレクマノミ=32;モルモット=33;フクロウ（ウラルフクロウ）=34;セキセイインコ=35;ライオン=36;ホッキョクグマ=37;チーター=38;ブンチョウ（文鳥）=39;イリオモテヤマネコ=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "いきもの", "title": "ペットにしたい動物", "q": "ペットにしたい動物は？", "top": "飼いたい", "bot": "飼いたくない", "fmt": "crank", "asc": true, "data": "イヌ=1;ネコ（イエネコ）=2;ジャンガリアンハムスター=3;ハリネズミ=4;カワウソ=5;ゴールデンハムスター=6;ウサギ=7;フェレット=8;チンチラ=9;セキセイインコ=10;モモンガ=11;フェネックギツネ=12;コウテイペンギン=13;ロボロフスキーハムスター=14;リス=15;キツネ=16;フクロウ（ウラルフクロウ）=17;オカメインコ=18;フトアゴヒゲトカゲ=19;ワシ=20;カクレクマノミ=21;ジャイアントパンダ=22;ホワイトタイガー=23;ブンチョウ（文鳥）=24;ミーアキャット=25;カメ=26;トカゲ=27;タカ=28;デグー=29;スズメ=30;コアラ=31;ミニブタ=32;カナリア=33;ヒョウモントカゲモドキ（レオパードゲッコー）=34;ヘビ=35;アライグマ=36;ライオン=37;馬=38;モルモット=39;メキシコサンショウウオ（ウーパールーパー）=40"},
+ {"src": "みんなのランキング（2026年11〜12月時点の投票結果）", "cat": "あそび", "title": "好きなスポーツ", "q": "みんなが好きなスポーツは？", "top": "人気", "bot": "人気がない", "fmt": "crank", "asc": true, "data": "サッカー=1;ドッジボール=2;バスケットボール=3;バレーボール=4;バドミントン=5;卓球=6;ボーリング=7;野球=8;陸上競技=9;テニス=10;水泳=11;フットサル=12;スキー=13;ハンドボール=14;ラグビー=15;体操=16;スノーボード=17;柔道=18;ソフトテニス=19;アイスホッケー=20;ボクシング=21;キックボクシング=22;ボルダリング=23;フィギュアスケート=24;水球=25;自転車競技（ロード）=26;空手道=27;ゴルフ=28;射撃競技=29;フェンシング=30;総合格闘技=31;ソフトボール=32;アーチェリー=33;カーリング=34;乗馬=35;スピードスケート=36;バレエ=37;レスリング=38"},
+ {"src": "週刊少年ジャンプ 第2回 公式キャラクター人気投票", "cat": "キャラ", "title": "鬼滅の刃 人気投票", "q": "公式人気投票で票が多いキャラは？", "top": "人気", "bot": "人気がない", "fmt": "votes", "data": "我妻善逸=17451;冨岡義勇=13281;時透無一郎=11948;竈門炭治郎=9045;胡蝶しのぶ=8787;嘴平伊之助=8750;煉獄杏寿郎=8000;伊黒小芭内=6204;不死川実弥=5716;栗花落カナヲ=5305;竈門禰豆子=5046;甘露寺蜜璃=3714;宇髄天元=3436;黒死牟=2938;不死川玄弥=2589;魘夢=2435;猗窩座=1982;童磨=1589;錆兎=1359;継国縁壱=953;獪岳=865;悲鳴嶼行冥=843;鬼舞辻無惨=735;珠世=353;胡蝶カナエ=342;村田=341;愈史郎=331;煉獄千寿郎=320;チュン太郎=282;鋼鐵塚蛍=277"},
+ {src:"サンリオキャラクター大賞2026 最終順位",cat:"キャラ",title:"サンリオキャラクター大賞2026",q:"2026年の人気投票で上位のキャラは？",top:"人気",bot:"人気がない",fmt:"orank",asc:true,
+  data:"ポムポムプリン=1;シナモロール=2;ポチャッコ=3;クロミ=4;ハローキティ=5;あひるのペックル=6;マイメロディ=7;タキシードサム=8;ハンギョドン=9;リトルツインスターズ（キキ＆ララ）=10;バッドばつ丸=11;こぎみゅん=12;マイスウィートピアノ=13;けろけろけろっぴ=14;はなまるおばけ=15;ウィッシュミーメル=16;ウサハナ=17;がおぱわるぅ=18;コロコロクリリン=19;ぐでたま=20;マロンクリーム=21;シュガーバニーズ=22;KIRIMIちゃん.=23;まるもふびより=24;ディアダニエル=25;チャーミーキティ=26;ハローミミィ=27;ニャニィニュニェニョン=28;みんなのたあ坊=29;ぼんぼんりぼん=30"},
+ {src:"ポケモン・オブ・ザ・イヤー（2020年・公式人気投票）",cat:"キャラ",title:"ポケモン公式人気投票",q:"公式人気投票で票が多いポケモンは？",top:"人気",bot:"人気がない",fmt:"votes",
+  data:"ゲッコウガ=140559;ルカリオ=102259;ミミッキュ=99077;リザードン=93968;ブラッキー=67062;ニンフィア=66029;ガブリアス=61877;レックウザ=60939;サーナイト=60596;ゲンガー=60214;ドラパルト=57973;バンギラス=56834;フシギダネ=56015;ストリンダー=55032;ルギア=53268;モクロー=52367;ギルガルド=51517;シャンデラ=50943;ピカチュウ=48060;イーブイ=47762;レントラー=46032;ジュナイパー=44011;ゾロアーク=43782;ルガルガン=42792;アーマーガア=41711;フライゴン=41420;サザンドラ=40054;ジュカイン=38724;バシャーモ=38307;ユキハミ=38034"},
+ {src:"ジャパンケネルクラブ 犬種別登録頭数（2025年）",cat:"いきもの",title:"人気の犬種",q:"2025年に登録が多かった犬種は？",top:"多い",bot:"少ない",fmt:"heads",
+  data:"プードル=69342;チワワ=46221;ダックスフンド=30615;ポメラニアン=22853;ミニチュア・シュナウザー=15268;マルチーズ=9960;フレンチ・ブルドッグ=9578;ヨークシャー・テリア=8086;ビション・フリーゼ=8037;シー・ズー=7930;ゴールデン・レトリーバー=7472;パグ=4928;コーギー=4665;ボーダー・コリー=4640;ペキニーズ=4284;柴犬=3598;キャバリア=3471;パピヨン=3419;ラブラドール・レトリーバー=3410;イタリアン・グレーハウンド=3234;ジャック・ラッセル・テリア=3230;ミニチュア・ピンシャー=2981;シベリアン・ハスキー=2726;シェルティー=2628;ボストン・テリア=2352;アメリカン・コッカー・スパニエル=2322;ビーグル=1973;日本スピッツ=1467;バーニーズ・マウンテン・ドッグ=1219;ブルドッグ=945"},
+ {src:"ブランド総合研究所「地域ブランド調査2025」",cat:"おでかけ",title:"都道府県の魅力度ランキング",q:"2025年の調査で「魅力的」と思われている都道府県は？",top:"魅力的",bot:"魅力が低い",fmt:"orank",asc:true,
+  data:"北海道=1;京都府=2;沖縄県=3;神奈川県=4;東京都=5;福岡県=6;長野県=7;大阪府=8;奈良県=9;兵庫県=10;長崎県=11;静岡県=12;石川県=13;広島県=14;宮城県=15;愛知県=16;鹿児島県=17;千葉県=18;熊本県=19;富山県=20;青森県=21;山梨県=22;三重県=23;秋田県=24;大分県=25;山形県=26;香川県=27;新潟県=28;和歌山県=29;宮崎県=30;岩手県=31;愛媛県=32;福島県=33;岐阜県=34;福井県=36;滋賀県=37;岡山県=38;栃木県=39;徳島県=41;島根県=42;山口県=43;鳥取県=44;佐賀県=45;茨城県=46;埼玉県=47"},
+ {src:"興行通信社ほか（2026年2月時点）",cat:"エンタメ",title:"映画の歴代興行収入",q:"日本の映画館で興行収入が多い映画は？",top:"かせいだ",bot:"かせいでない",fmt:"oku",
+  data:"鬼滅の刃 無限列車編=407.5;鬼滅の刃 無限城編 第一章=394.3;千と千尋の神隠し=316.8;タイタニック=277.7;アナと雪の女王=255.0;君の名は。=251.7;もののけ姫=214.6;国宝=200.1;ハウルの動く城=196.0;踊る大捜査線 THE MOVIE 2=173.5;THE FIRST SLAM DUNK=158.7;崖の上のポニョ=155.0;すずめの戸締まり=149.4;天気の子=141.9;呪術廻戦 0=138.0;アナと雪の女王2=133.7;ジュラシック・パーク=128.5;美女と野獣（実写）=124.0;風立ちぬ=120.2;ファインディング・ニモ=110.0;トイ・ストーリー4=100.9;モンスターズ・インク=93.7;STAND BY ME ドラえもん=83.8"},
+ {src:"Billboard JAPAN 2025年 年間 JAPAN Hot 100",cat:"エンタメ",title:"2025年のヒット曲",q:"2025年によく聴かれた曲は？（年間チャート）",top:"ヒットした",bot:"ヒットしていない",fmt:"orank",asc:true,
+  data:"ライラック（Mrs. GREEN APPLE）=1;ダーリン（Mrs. GREEN APPLE）=2;APT.（ロゼ＆ブルーノ・マーズ）=3;IRIS OUT（米津玄師）=4;クスシキ（Mrs. GREEN APPLE）=5;ROSE（HANA）=6;怪獣（サカナクション）=7;ケセラセラ（Mrs. GREEN APPLE）=8;ビターバカンス（Mrs. GREEN APPLE）=9;Plazma（米津玄師）=10;Soranji（Mrs. GREEN APPLE）=11;かわいいだけじゃだめですか？（CUTIE STREET）=12;Blue Jeans（HANA）=13;青と夏（Mrs. GREEN APPLE）=14;怪獣の花唄（Vaundy）=15;オトノケ（Creepy Nuts）=16;点描の唄（Mrs. GREEN APPLE）=17;幾億光年（Omoinotake）=18;Bling-Bang-Bang-Born（Creepy Nuts）=19;晩餐歌（tuki.）=20;僕のこと（Mrs. GREEN APPLE）=21;Bunny Girl（AKASAKI）=22;BOW AND ARROW（米津玄師）=23;familie（Mrs. GREEN APPLE）=24;ダンスホール（Mrs. GREEN APPLE）=25;Drop（HANA）=26;breakfast（Mrs. GREEN APPLE）=27;夢中（BE:FIRST）=28;ブルーアンバー（back number）=29;Whiplash（aespa）=30"},
+ {src:"JR東日本 駅別乗車人員（2024年度・1日平均）",cat:"データ",title:"JR東日本の混む駅",q:"1日に乗る人が多い駅は？",top:"多い",bot:"少ない",fmt:"perday",
+  data:"新宿駅=666809;池袋駅=499128;東京駅=434564;横浜駅=373010;渋谷駅=324414;品川駅=287939;大宮駅=254220;新橋駅=231628;秋葉原駅=221421;北千住駅=198732;川崎駅=194391;高田馬場駅=179666;上野駅=170042;立川駅=154091;大崎駅=145194;浜松町駅=133902;中野駅=132316;西船橋駅=129904;船橋駅=129427;吉祥寺駅=128246;有楽町駅=126872;恵比寿駅=126010;田町駅=125855;蒲田駅=125780;柏駅=117042;武蔵小杉駅=113452;五反田駅=110321;日暮里駅=107077;千葉駅=104225;藤沢駅=103067;国分寺駅=101156;戸塚駅=100202;町田駅=100118;錦糸町駅=97049;赤羽駅=94167;目黒駅=93384;仙台駅=92919;大船駅=91259;浦和駅=90939;神田駅=90528"},
+ {src:"2020年国勢調査",cat:"地理",title:"人口の多い都道府県",q:"人口が多い都道府県はどれ？（2020年国勢調査）",top:"人口が多い",bot:"少ない",fmt:"man",items:()=>PREFS.map(p=>[prefName(p[0]),p[1]])},
+ {src:"名字の全国推計ランキング",cat:"データ",title:"日本に多い名字",q:"人数が多い名字はどれ？（全国の推計ランキング）",top:"多い",bot:"少ない",fmt:"rank",
+  data:"佐藤=30;鈴木=29;高橋=28;田中=27;伊藤=26;渡辺=25;山本=24;中村=23;小林=22;加藤=21;吉田=20;山田=19;佐々木=18;山口=17;松本=16;井上=15;木村=14;林=13;斎藤=12;清水=11;山崎=10;森=9;池田=8;橋本=7;阿部=6;石川=5;山下=4;中島=3;石井=2;小川=1"},
+ {src:"各施設の公表値",cat:"データ",title:"建物・タワーの高さ",q:"高い建物・建造物はどれ？",top:"高い",bot:"低い",fmt:"m",
+  data:"ブルジュ・ハリファ=828;東京スカイツリー=634;上海タワー=632;CNタワー=553;台北101=508;ペトロナスツインタワー=452;エンパイア・ステート・ビル=443;東京タワー=333;エッフェル塔=330;麻布台ヒルズ森JPタワー=325;あべのハルカス=300;横浜ランドマークタワー=296;東京都庁=243;六本木ヒルズ森タワー=238;福岡タワー=234;名古屋テレビ塔=180;梅田スカイビル=173;さっぽろテレビ塔=147;クフ王のピラミッド=139;京都タワー=131;牛久大仏=120;五稜郭タワー=107;ビッグ・ベン（エリザベス・タワー）=96;自由の女神（台座込み）=93;太陽の塔=70;ピサの斜塔=56;東寺の五重塔=55;法隆寺の五重塔=32.5;奈良の大仏（像の高さ）=14.9;鎌倉の大仏（像の高さ）=11.3"},
+ {src:"各社の発売・開始年",cat:"データ",title:"世に出たのが早いもの",q:"発売・登場が早いのはどれ？",top:"早い",bot:"最近",fmt:"year",asc:true,
+  data:"電話（ベル）=1876;白熱電球（エジソン）=1879;ガソリン自動車（ベンツ）=1886;飛行機（ライト兄弟）=1903;チキンラーメン=1958;ポッキー=1966;カップヌードル=1971;セブン-イレブン1号店=1974;機動戦士ガンダム（テレビ）=1979.3;ウォークマン=1979.5;東京ディズニーランド=1983.3;ファミコン=1983.5;写ルンです=1986;ゲームボーイ=1989;スーパーファミコン=1990;Windows 95=1995;ポケモン赤・緑=1996.1;たまごっち=1996.9;Google=1998;プレイステーション2=2000;東京ディズニーシー=2001.7;Suica=2001.9;Facebook=2004.1;ニンテンドーDS=2004.9;YouTube=2005;Twitter=2006.2;Wii=2006.9;iPhone（アメリカで発売）=2007;Instagram=2010;LINE=2011;TikTok（抖音）=2016.7;Nintendo Switch=2017.2;ChatGPT=2022;プレイステーション=1994"},
+ {src:"カレンダー（毎年動く日は目安）",cat:"データ",title:"1年の行事",q:"1月1日から数えて早くやってくるのは？（毎年動く日は目安）",top:"早い",bot:"おそい",fmt:"date",asc:true,
+  data:"元日=101;鏡開き=111;節分=203;立春=204;建国記念の日=211;バレンタインデー=214;天皇誕生日=223;ひな祭り=303;ホワイトデー=314;春分の日=320;エイプリルフール=401;昭和の日=429;憲法記念日=503;みどりの日=504;こどもの日=505;母の日=511=5月第2日曜;夏至=621;七夕=707;海の日=718=7月第3月曜;山の日=811;お盆=815=8月15日ごろ;敬老の日=918=9月第3月曜;秋分の日=923;スポーツの日=1011=10月第2月曜;ハロウィン=1031;文化の日=1103;七五三=1115;勤労感謝の日=1123;冬至=1222;クリスマス=1225;大晦日=1231"},
+ {src:"大人の平均的な体重の目安",cat:"データ",title:"生き物の重さ",q:"大人の体重（平均的な目安）が重いのは？",top:"重い",bot:"軽い",fmt:"kg",
+  data:"シロナガスクジラ=150000;マッコウクジラ=45000;ジンベエザメ=20000;アフリカゾウ=6000;シャチ=4000;シロサイ=2300;カバ=1500;キリン=1000;ウシ（ホルスタイン）=650;ウマ=500;ホッキョクグマ=450;ヒグマ=250;トラ=220;ライオン=190;ゴリラ=160;パンダ=100;ヒト（大人）=60;チンパンジー=45;コウテイペンギン=30;柴犬=9;ネコ=4;ニワトリ=2.5;ウサギ=1.5;ハト=0.35;ゴールデンハムスター=0.13;スズメ=0.024;カブトムシ=0.009;ハチドリ=0.003;メダカ=0.0003;ミツバチ=0.0001;アリ=0.000003"}
+];
+
+/* ===== 表示フォーマット ===== */
+const nf=(v,d=0)=>Number(v).toLocaleString("ja-JP",{maximumFractionDigits:d,minimumFractionDigits:0});
+function sig(v,s=3){if(v===0)return"0";const d=Math.max(0,s-1-Math.floor(Math.log10(Math.abs(v))));return nf(+v.toFixed(Math.min(d,12)),Math.min(d,12));}
+function sci(v,unit){const e=Math.floor(Math.log10(Math.abs(v)));const m=v/10**e;return (Math.abs(m-1)<0.05?"":sig(m,2)+"×")+"10の"+e+"乗"+unit;}
+const FMT={
+  perday:v=>"1日 約"+nf(Math.round(v/1000)/10,1)+"万人",
+  orank:v=>"公式"+v+"位",
+  votes:v=>nf(v)+"票",
+  heads:v=>nf(v)+"頭",
+  oku:v=>sig(v,4)+"億円",
+  people:v=>"約"+nf(Math.round(v/1000)/10,1)+"万人",
+  man:v=>"約"+nf(Math.round(v))+"万人",
+  mil:v=>v>=100?"約"+sig(v/100,3)+"億人":v>=1?"約"+nf(Math.round(v*100))+"万人":"約"+nf(Math.round(v*100))+"万人",
+  km2:v=>"約"+nf(Math.round(v))+"km²",
+  man_km2:v=>v>=1?"約"+sig(v,3)+"万km²":"約"+nf(Math.round(v*10000))+"km²",
+  dens:v=>"約"+nf(v>=10?Math.round(v):v,1)+"人/km²",
+  rank:()=> "",
+  deg2:v=>nf(v)+"平方度",
+  m:v=>nf(v,1)+"m",
+  km:v=>nf(v,1)+"km",
+  dist:v=>"約"+nf(Math.round(v/10)*10)+"km",
+  year:v=>{const y=Math.floor(v);return y<0?"紀元前"+(-y)+"年":y+"年";},
+  gengo:v=>v+"年〜",
+  ago:v=>v>=1e8?"約"+sig(v/1e8,3)+"億年前":v>=1e4?"約"+sig(v/1e4,3)+"万年前":"約"+nf(v)+"年前",
+  date:v=>Math.floor(v/100)+"月"+(v%100)+"日",
+  kg:v=>{const a=Math.abs(v);if(a>=1e9)return sci(v,"kg");if(a>=1000)return "約"+sig(v/1000,3)+"t";if(a>=1)return "約"+sig(v,3)+"kg";if(a>=1e-3)return "約"+sig(v*1000,3)+"g";if(a>=1e-6)return "約"+sig(v*1e6,3)+"mg";return sci(v,"kg");},
+  len:v=>{const a=Math.abs(v);if(a>=9.4e15)return "約"+sig(v/9.461e15,3)+"光年";if(a>=1e9)return "約"+sig(v/1000,3)+"km";if(a>=1000)return "約"+nf(v/1000,1)+"km";if(a>=1)return sig(v,3)+"m";if(a>=0.01)return sig(v*100,3)+"cm";if(a>=1e-3)return sig(v*1000,3)+"mm";if(a>=1e-6)return sig(v*1e6,3)+"µm";if(a>=1e-9)return sig(v*1e9,3)+"nm";if(a>=1e-12)return sig(v*1e12,3)+"pm";return sig(v*1e15,3)+"fm";},
+  temp:v=>"約"+nf(v,2)+"℃",
+  speed:v=>v>=1e6?"秒速約30万km":"時速約"+sig(v,3)+"km",
+  time:v=>{const Y=3.156e7;if(v>=1e8*Y)return"約"+sig(v/Y/1e8,3)+"億年";if(v>=1e4*Y)return"約"+sig(v/Y/1e4,3)+"万年";if(v>=Y)return"約"+sig(v/Y,3)+"年";if(v>=86400*2)return"約"+sig(v/86400,3)+"日";if(v>=3600)return Math.floor(v/3600)+"時間"+(Math.round(v%3600/60)?Math.round(v%3600/60)+"分":"");if(v>=60)return Math.floor(v/60)+"分"+(Math.round(v%60)?Math.round(v%60)+"秒":"");return sig(v,3)+"秒";},
+  pow:v=>v===0?"1":"10の"+v+"乗",
+  z:v=>"原子番号"+v,
+};
+
+
+
+/* ===== 共通 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const store={get(k,d){try{const v=localStorage.getItem("giri_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem("giri_"+k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem("giri_"+k);}catch(e){}}};
+const COLORS=["#e8492b","#1f7fe0","#17955a","#9a46e6","#d98a00","#e0398c","#0f99a5","#7a5b3e"];
+const CAT_ORDER=["食べもの","お店","キャラ","エンタメ","おでかけ","いきもの","あそび","地理","データ"];
+const CAT_COLORS={"食べもの":"#ff8a3d","お店":"#e8492b","キャラ":"#ff4fa3","エンタメ":"#9a46e6","おでかけ":"#2f9bff","いきもの":"#17955a","あそび":"#0f99a5","データ":"#8a7bb0","地理":"#2bb673","人気":"#ff4fa3","日本":"#ff6b4a","世界":"#2f9bff","建物":"#8a6b4a","歴史":"#d9a400","もの":"#ff8a3d","くらし":"#2bb673","生き物":"#14b8c4","科学":"#9a46e6","宇宙":"#6b4cff","じぶん":"#ffc23d"};
+const CPU_NAMES=["ロボ太","AIこ","ピコ","メカ丸","ギリ子","ポンタ","チップ"];
+const first=s=>[...String(s)][0]||"?";
+const penTxt=n=>n?n+"失点":"0失点✨";
+FMT.crank=v=>"";
+function parseTopic(t){
+  if(t._all)return t._all;
+  const arr=t.items?t.items():t.data.split(";").map(s=>{const p=s.split("=");return[p[0],Number(p[1]),p[2]];});
+  t._all=arr.map(a=>({n:a[0],v:a[1],d:a[2]||null}));return t._all;
+}
+const showVal=(t,it)=>it.d||(FMT[t.fmt]||FMT.crank)(it.v);
+let AC=null;
+function beep(f=600,d=.07,type="sine",vol=.06){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const n=AC.currentTime;g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d+.02);}catch(e){}}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
+
+/* ===== 画面・モーダル ===== */
+let lockUntil=0;
+function show(id){
+  lockUntil=Date.now()+380;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  $("toast").classList.remove("on");
+  if(id!=="home"&&!history.state){try{history.pushState({g:1},"");}catch(e){}}
+}
+const cur=()=>document.querySelector(".screen.on").id;
+document.addEventListener("click",e=>{if(Date.now()<lockUntil&&e.target.closest(".btn,.cell,.opt")){e.stopPropagation();e.preventDefault();}},true);
+function openM(id){$(id).classList.add("on");lockUntil=Date.now()+250;}
+function closeM(id){$(id).classList.remove("on");}
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeM(b.dataset.close)));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeM(m.id);}));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
+let toastT;function toast(msg,ms=1900){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),ms);}
+function confirmBox(msg,yes,yesLabel="OK",noLabel="やめない"){$("cfMsg").innerHTML=msg;$("cfYes").textContent=yesLabel;$("cfNo").textContent=noLabel;openM("mConfirm");
+  $("cfYes").onclick=()=>{closeM("mConfirm");yes();};$("cfNo").onclick=()=>closeM("mConfirm");}
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("contextmenu",e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();});
+const GAME_SCREENS=["topic","pass","ready","pick","reveal","qres","room"];
+window.addEventListener("popstate",()=>{
+  const open=document.querySelector(".modal.on");
+  if(open)closeM(open.id);
+  else if(GAME_SCREENS.includes(cur())&&(G||ON.code))askQuit();
+  else if(cur()!=="home"){show("home");return;}
+  else return;
+  try{history.pushState({g:1},"");}catch(e){}
+});
+document.querySelectorAll("[data-menu]").forEach(b=>b.addEventListener("click",()=>{
+  $("mnSkipWait").style.display=(MODE==="online"&&ON.isHost&&G&&G.phase==="pick")?"":"none";openM("mMenu");}));
+$("mnRules").addEventListener("click",()=>{closeM("mMenu");openRules(0);});
+$("mnColors").addEventListener("click",()=>{closeM("mMenu");openRules(RULES.length-1);});
+$("mnQuit").addEventListener("click",()=>{closeM("mMenu");askQuit();});
+$("mnSkipWait").addEventListener("click",()=>{closeM("mMenu");HOST.fillMissing(true);});
+function askQuit(){
+  if(MODE==="online")confirmBox("ルームから退出しますか？"+(ON.isHost?"<br><small>あなたはホストなので、ゲームが止まります</small>":""),()=>ONL.leave(),"退出");
+  else confirmBox("ゲームをやめてトップに戻りますか？<br><small>ここまでの得点は消えます</small>",quitLocal,"やめる");
+}
+function quitLocal(){stopAnim();G=null;show("home");}
+
+/* ===== じぶんのお題 ===== */
+function loadCustom(){const c=store.get("custom",[]);return Array.isArray(c)?c.filter(x=>x&&x.title&&Array.isArray(x.items)):[];}
+let CUSTOM=loadCustom();
+function customTopic(c){
+  return {custom:true,cid:c.id,cat:"じぶん",title:c.title,q:"じぶんで作ったランキング",top:c.top||"上位",bot:c.bot||"下位",src:"じぶんで作ったお題",fmt:"crank",asc:true,
+    data:c.items.map((n,i)=>n.replace(/[=;]/g," ")+"="+(i+1)).join(";")};
+}
+const allTopics=()=>TOPICS.concat(CUSTOM.map(customTopic));
+
+/* ===== 設定 ===== */
+function loadPlayers(){let p=store.get("players",null);if(!Array.isArray(p)||p.length<2)p=[{name:"あなた",cpu:false},{name:"ロボ太",cpu:true},{name:"AIこ",cpu:true}];
+  return p.slice(0,8).map(x=>({name:String(x&&x.name||"").slice(0,8),cpu:!!(x&&x.cpu)}));}
+const S={players:loadPlayers(),qCount:store.get("qCount",2),len:store.get("len",1),level:store.get("level",2),speed:store.get("speed",2)};
+const OPT={qCount:[1,2,3],len:[1,2],level:[1,2,3],speed:[1,2,3]};
+const OPT_L={qCount:v=>v+"問",len:v=>v===1?"ふつう（最後まで）":"みじかめ（11位まで）",level:v=>["","やさしい","ふつう","つよい"][v],speed:v=>["","じっくり","ふつう","はやい"][v]};
+const OPT_T={qCount:"問題数",len:"1問の長さ",level:"CPUの強さ",speed:"公開の演出"};
+function saveSetup(){store.set("players",S.players);["qCount","len","level","speed"].forEach(k=>store.set(k,S[k]));}
+function renderOpts(el,keys,onChange,disabled={}){
+  el.innerHTML=keys.map(k=>`<button class="opt" data-k="${k}" ${disabled[k]?"disabled":""}><small>${OPT_T[k]}</small><b>${OPT_L[k](S[k])}</b></button>`).join("");
+  el.onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const k=b.dataset.k,a=OPT[k];S[k]=a[(a.indexOf(S[k])+1)%a.length];saveSetup();beep(700,.04);onChange&&onChange(k);};
+}
+function nextCpuName(list){const used=new Set(list.map(p=>p.name));return CPU_NAMES.find(n=>!used.has(n))||"CPU"+(list.length+1);}
+function renderSetup(){
+  const pl=$("plist"),two=S.players.length>4;pl.className="plist"+(two?" two":"");pl.innerHTML="";
+  S.players.forEach((p,i)=>{
+    const r=document.createElement("div");r.className="prow";
+    r.innerHTML=`<span class="pd big" style="background:${COLORS[i]}">${i+1}</span><input maxlength="8" value="${esc(p.name)}" aria-label="${i+1}番の名前">
+      <button class="kind ${p.cpu?"cpu":""}">${p.cpu?"🤖":"🙂"}${two?"":p.cpu?" CPU":" 人"}</button><button class="del" aria-label="削除">✕</button>`;
+    const inp=r.querySelector("input");
+    inp.addEventListener("input",e=>{p.name=e.target.value;saveSetup();});
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur();});
+    inp.addEventListener("blur",()=>{$("setupBody").scrollTop=0;window.scrollTo(0,0);});
+    r.querySelector(".kind").addEventListener("click",()=>{p.cpu=!p.cpu;if(p.cpu&&(!p.name||p.name==="あなた"||/^プレイヤー/.test(p.name)))p.name=nextCpuName(S.players);
+      else if(!p.cpu&&CPU_NAMES.includes(p.name))p.name="プレイヤー"+(i+1);saveSetup();renderSetup();beep(700,.04);});
+    r.querySelector(".del").addEventListener("click",()=>{if(S.players.length<=2){toast("2人以上必要です");return;}S.players.splice(i,1);saveSetup();renderSetup();});
+    pl.appendChild(r);
+  });
+  $("addHuman").disabled=$("addCpu").disabled=S.players.length>=8;
+  renderOpts($("optsLocal"),["qCount","len","level","speed"],renderSetup,{level:!S.players.some(p=>p.cpu)});
+  const humans=S.players.filter(p=>!p.cpu).length;
+  const rounds=S.len===1?10:7,mins=Math.max(2,Math.round(S.qCount*rounds*(Math.max(humans,1)*14+18)/60));
+  $("setupHint").textContent=(humans===0?"⚠ 人がいないのでCPUだけの観戦になります。":humans===1?"💡 1人＋CPUなので、そのまま遊べます。":`💡 人が${humans}人。自分の番で端末を受け取って選びます。`)+` 目安：約${mins}分`;
+}
+$("addHuman").addEventListener("click",()=>{S.players.push({name:"プレイヤー"+(S.players.length+1),cpu:false});saveSetup();renderSetup();});
+$("addCpu").addEventListener("click",()=>{S.players.push({name:nextCpuName(S.players),cpu:true});saveSetup();renderSetup();});
+$("goSetup").addEventListener("click",()=>{MODE="local";renderSetup();show("setup");beep(660,.05);});
+$("homeCount").textContent=TOPICS.length;
+
+/* =====================================================
+   ゲームエンジン（ローカルでもオンラインのホストでも同じ）
+   G は秘密（本当の順位）を持つ。画面には view() だけを渡す。
+   ===================================================== */
+let G=null,MODE="local";
+function eNewGame(players,opt){
+  G={P:players.map((p,i)=>({name:(p.name||"").trim()||(p.cpu?"CPU":"プレイヤー")+(i+1),cpu:!!p.cpu,uid:p.uid||null,color:COLORS[i%8],total:0,qs:[]})),
+    qi:0,qCount:opt.qCount,len:opt.len,level:opt.level,used:[],topic:null,sample:null,q:null,hist:[],phase:"topic",R:null,seq:0};
+  ePickRandomTopic();
+}
+function topicMeta(t){return {title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src||"",fmt:t.fmt,asc:!!t.asc,custom:!!t.custom};}
+function ePickRandomTopic(){
+  const recent=store.get("recentT",[]),list=TOPICS.filter(t=>t.cat!=="データ");
+  let pool=list.filter(t=>!G.used.includes(t.title)&&(!G.topic||t.title!==G.topic.title)&&!recent.includes(t.title));
+  if(!pool.length)pool=list.filter(t=>!G.used.includes(t.title)&&(!G.topic||t.title!==G.topic.title));
+  if(!pool.length)pool=list;
+  eSetTopic(pool[Math.random()*pool.length|0]);
+}
+function eSetTopic(t){G.topic=topicMeta(t);G.sample=buildSample(t);G.phase="topic";G.seq++;}
+// 近すぎる値は片方を外してから最大30個を選ぶ（順位でもめないように）
+function buildSample(t){
+  const all=parseTopic(t).slice().sort((a,b)=>t.asc?a.v-b.v:b.v-a.v);
+  const absOnly=["year","gengo","date","pow","z","rank","orank","crank"].includes(t.fmt);
+  const kept=[];
+  shuffle(all.map((_,i)=>i)).forEach(i=>{const it=all[i];
+    const clash=kept.some(k=>{const a=k.v,b=it.v,m=Math.max(Math.abs(a),Math.abs(b))||1;return absOnly?a===b:Math.abs(a-b)/m<0.006;});
+    if(!clash)kept.push(it);});
+  const pick=kept.length>30?shuffle(kept).slice(0,30):kept;
+  return pick.sort((a,b)=>t.asc?a.v-b.v:b.v-a.v).map((it,i)=>({n:it.n,v:it.v,d:it.d,rank:i+1}));
+}
+function eStartQuestion(){
+  const items=G.sample,sd=[0,10,6,3][G.level];
+  G.used.push(G.topic.title);
+  if(!G.topic.custom){const r=store.get("recentT",[]).filter(x=>x!==G.topic.title);r.push(G.topic.title);store.set("recentT",r.slice(-12));}
+  G.q={items,order:shuffle(items.map(i=>i.rank)),p:items.length,rev:[],picks:[],round:0,cur:{},
+    belief:G.P.map(()=>items.map(()=>gauss()*sd*Math.max(1,items.length/30)))};
+  return eStartRound();
+}
+const itemOf=r=>G.q.items[r-1];
+const revSet=()=>new Set(G.q.rev);
+const pickedRanks=()=>new Set(G.q.picks.map(x=>x.rank));
+function availRanks(){const pk=pickedRanks(),rv=revSet();return G.q.items.map(i=>i.rank).filter(r=>r<=G.q.p&&!pk.has(r)&&!rv.has(r));}
+const humanIdx=()=>G.P.map((p,i)=>i).filter(i=>!G.P[i].cpu);
+// true を返したら全員自動決定（残り1つ）
+function eStartRound(){
+  const q=G.q;q.round++;q.cur={};G.phase="pick";G.seq++;
+  const av=availRanks();
+  if(av.length===1){G.P.forEach((p,i)=>q.cur[i]=av[0]);q.auto=itemOf(av[0]).n;return true;}
+  q.auto=null;
+  G.P.forEach((pl,i)=>{if(pl.cpu)q.cur[i]=cpuPick(i,av);});
+  return false;
+}
+function cpuPick(pi,av){
+  const sd=[0,10,6,3][G.level],b=G.q.belief[pi];let best=av[0],bv=-1e9;
+  av.forEach(r=>{const est=r+b[r-1]+gauss()*sd*.3;if(est>bv){bv=est;best=r;}});return best;
+}
+function eSetPick(pi,idx){const r=G.q.order[idx];if(!availRanks().includes(r))return false;G.q.cur[pi]=r;return true;}
+const eAllPicked=()=>G.P.every((p,i)=>G.q.cur[i]!==undefined);
+function ladderArr(all){
+  const q=G.q,t=G.topic,pk=pickedRanks(),rv=revSet(),out=[];
+  for(let r=1;r<=q.items.length;r++){
+    const it=itemOf(r),ps=q.picks.filter(x=>x.rank===r),who=[...new Set(ps.map(x=>x.pl))];
+    let e={st:"unk"};
+    if(all)e={st:ps.length?"skip":"open",n:it.n,v:showVal(t,it),who};
+    else if(r>q.p||rv.has(r)){
+      if(rv.has(r))e={st:"open",n:it.n,v:showVal(t,it)};
+      else if(ps.some(x=>x.pub))e={st:"pub",n:it.n,v:showVal(t,it),who};
+      else if(pk.has(r))e={st:"skip"};
+    }
+    out.push(e);
+  }
+  return out;
+}
+function playersView(){
+  const q=G.q;
+  return G.P.map((pl,i)=>{
+    const mine=q?q.picks.filter(x=>x.pl===i):[];
+    const vis=mine.filter(x=>x.pub).reduce((s,x)=>s+x.pen,0),hid=mine.filter(x=>!x.pub).length;
+    const t=q&&mine.find(x=>x.round===q.round);
+    return {name:pl.name,color:pl.color,cpu:pl.cpu,vis,hid,now:t&&G.phase==="reveal"?(t.pub?{pub:true,pen:t.pen}:{pub:false}):null,total:pl.total,qs:pl.qs};
+  });
+}
+function eReveal(){
+  const q=G.q,start=q.p,before=ladderArr(false),beforeP=playersView().map(p=>({...p,now:null}));
+  Object.entries(q.cur).forEach(([pi,r])=>q.picks.push({pl:+pi,rank:r,round:q.round,start,pen:start-r,pub:false}));
+  const stop=Math.max(...Object.values(q.cur));
+  const prev=new Set(q.picks.filter(x=>x.round<q.round).map(x=>x.rank));
+  const steps=[];
+  for(let r=start;r>=stop;r--){const sk=prev.has(r);const it=itemOf(r);steps.push(sk?{r,skip:true}:{r,n:it.n,v:showVal(G.topic,it)});if(!sk&&r!==stop)q.rev.push(r);}
+  q.picks.forEach(x=>{if(x.round===q.round&&x.rank===stop)x.pub=true;});
+  const pk=pickedRanks();let np=stop-1;while(np>=1&&pk.has(np))np--;q.p=np;
+  const who=G.P.map((p,i)=>i).filter(i=>q.cur[i]===stop);
+  const end=q.p<1||(G.len===2&&q.p<=10);
+  G.phase="reveal";G.seq++;
+  G.R={seq:G.seq,round:q.round,start,stop,steps,before,beforeP,who,pen:start-stop,stopN:itemOf(stop).n,stopV:showVal(G.topic,itemOf(stop)),end,nextP:q.p,auto:q.auto||null};
+}
+function eEndQuestion(){
+  const q=G.q;
+  G.P.forEach((pl,i)=>{const s=q.picks.filter(x=>x.pl===i).reduce((a,x)=>a+x.pen,0);pl.qs.push(s);pl.total+=s;});
+  q.picks.forEach(x=>x.pub=true);
+  G.hist.push({title:G.topic.title,picks:q.picks.map(x=>({pl:x.pl,pen:x.pen}))});
+  G.phase="qres";G.seq++;
+}
+function eAfterQres(){G.qi++;if(G.qi>=G.qCount){G.phase="final";G.seq++;}else ePickRandomTopic();}
+// 画面用データ（本当の順位は、公開されたぶんしか入らない）
+function view(){
+  const t=G.topic,V={phase:G.phase,seq:G.seq,qi:G.qi,qCount:G.qCount,topic:t?{title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src}:null};
+  V.players=playersView();
+  if(G.phase==="topic"){V.preview=shuffle(G.sample.map(i=>i.n)).slice(0,9);V.n=G.sample.length;return V;}
+  if(G.phase==="final"){
+    const ranked=G.P.map((p,i)=>({i,name:p.name,color:p.color,cpu:p.cpu,total:p.total,qs:p.qs})).sort((a,b)=>a.total-b.total);
+    const all=G.hist.flatMap(h=>h.picks.map(x=>({...x,title:h.title})));
+    const aw=[];
+    const zero=G.P.map((p,i)=>({i,c:all.filter(x=>x.pl===i&&x.pen===0).length})).sort((a,b)=>b.c-a.c);
+    if(zero[0]&&zero[0].c>0)aw.push(`🎯 ピッタリ王：${G.P[zero[0].i].name}（0失点 ×${zero[0].c}回）`);
+    const worst=all.slice().sort((a,b)=>b.pen-a.pen)[0];
+    if(worst&&worst.pen>0)aw.push(`💥 大ハズレ：${G.P[worst.pl].name}（「${worst.title}」で1回 −${worst.pen}）`);
+    V.final={ranked,awards:aw,titles:G.hist.map(h=>h.title)};return V;
+  }
+  const q=G.q,pk=pickedRanks(),rv=revSet(),fin=G.phase==="qres";
+  V.n=q.items.length;V.round=q.round;V.p=q.p;V.avail=availRanks().length;
+  V.cells=q.order.map(r=>{const it=itemOf(r);
+    if(rv.has(r))return {n:it.n,st:"rev",r};
+    if(pk.has(r)){const ps=q.picks.filter(x=>x.rank===r),pub=fin||ps.some(x=>x.pub);return {n:it.n,st:pub?"pub":"hid",r:pub?r:0,who:[...new Set(ps.map(x=>x.pl))]};}
+    return {n:it.n,st:"open"};});
+  V.ladder=ladderArr(fin);
+  V.picked=Object.keys(q.cur).map(Number);
+  if(G.phase==="reveal")V.R=G.R;
+  if(fin)V.qrows=G.P.map((p,i)=>{const mine=q.picks.filter(x=>x.pl===i);return {picks:mine.map(x=>({rank:x.rank,start:x.start,pen:x.pen})),sum:mine.reduce((a,x)=>a+x.pen,0)};});
+  return V;
+}
+
+/* =====================================================
+   画面の描画（ローカル・オンライン共通）
+   ===================================================== */
+let VV=null; // いま表示している view
+const pdV=(i,big)=>{const p=VV.players[i];return `<span class="pd${big?" big":""}" style="background:${p.color}">${i+1}</span>`;};
+function renderTopicScreen(V,canCtl){
+  const t=V.topic;
+  $("topicHead").textContent=`第${V.qi+1}問 / 全${V.qCount}問　お題`;
+  $("tCat").textContent=t.cat;$("tTitle").textContent=t.title;$("tQ").textContent=t.q;
+  $("tAim").textContent=`🎯 ねらうのは「いちばん${t.bot}」もの！`;
+  $("tTop").textContent="▲ 1位＝いちばん"+t.top;$("tBot").textContent=V.n+"位＝いちばん"+t.bot+" ▼";
+  $("tPrev").innerHTML=V.preview.map(n=>`<span>${esc(n)}</span>`).join("")+`<span style="grid-column:1/-1;text-align:center;color:var(--sub);background:none">…など、ぜんぶで${V.n}個の候補</span>`;
+  $("tSrc").textContent=t.src?"出典："+t.src:"";
+  $("topicCtl").style.display=canCtl?"":"none";$("topicOk").style.display=canCtl?"":"none";$("topicWait").style.display=canCtl?"none":"";
+  $("topicBack").style.visibility=MODE==="local"&&V.qi===0?"visible":"hidden";
+}
+function setGridShape(el,n,cols){el.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;el.style.gridTemplateRows=`repeat(${Math.ceil(n/cols)},minmax(0,1fr))`;}
+let sel=null;
+function renderGrid(V,interactive){
+  setGridShape($("grid"),V.n,3);
+  $("grid").innerHTML=V.cells.map((c,idx)=>{
+    const lg=[...c.n].length>=11?" long":"";
+    if(c.st==="rev")return `<div class="cell rev${lg}"><span class="rk">${c.r}位</span><span class="nm">${esc(c.n)}</span></div>`;
+    if(c.st==="hid"||c.st==="pub")return `<div class="cell ${c.st}${lg}"><span class="rk">${c.st==="pub"?"📌"+c.r+"位":"🔒？位"}</span><span class="who">${c.who.map(i=>pdV(i)).join("")}</span><span class="nm">${esc(c.n)}</span></div>`;
+    return `<button class="cell${lg}${sel===idx?" sel":""}" data-i="${idx}" ${interactive?"":"disabled"}><span class="nm">${esc(c.n)}</span></button>`;
+  }).join("");
+}
+function renderPickHead(V){
+  const t=V.topic;
+  $("pkTitle").textContent=`第${V.qi+1}問「${t.title}」`;
+  $("pkMeta").innerHTML=`<span class="pill">${V.round}巡目</span><span class="pill start">🎯 ${V.p}位ならピッタリ0失点</span><span class="pill">残り${V.avail}個</span>`;
+  $("pkTop").textContent="▲ 1位＝いちばん"+t.top;$("pkBot").textContent="下ほど いちばん"+t.bot+" ▼";
+}
+function renderLadder(el,arr,o={}){
+  const n=arr.length;el.style.gridTemplateRows=`repeat(${Math.ceil(n/2)},minmax(0,1fr))`;
+  el.innerHTML=arr.map((e,k)=>{const r=k+1;let cls="slot",txt="—",val="",dots="";
+    if(e.st==="open"){cls+=" open";txt=esc(e.n);val=esc(e.v);}
+    else if(e.st==="pub"){cls+=" pub";txt=esc(e.n);val=esc(e.v);}
+    else if(e.st==="skip"){cls+=" skip";if(e.n){txt=esc(e.n);val=esc(e.v);}else txt="🔒 選択ずみ（ひみつ）";}
+    if(e.who&&e.who.length&&e.n)dots=`<span class="dots">${e.who.map(i=>pdV(i)).join("")}</span>`;
+    if(o.now===r)cls+=" now";if(o.stop===r)cls+=" stop";
+    return `<div class="${cls}" data-r="${r}"><span class="n">${r}</span><span class="t">${txt}</span>${dots}<span class="v">${val}</span></div>`;}).join("");
+}
+function renderScores(players,showNow){
+  const el=$("rvScores");el.className="scores"+(players.length>4?" many":"");
+  el.innerHTML=players.map((pl,i)=>{
+    let tag="";
+    if(showNow&&pl.now)tag=pl.now.pub?`<span class="pt tagnow ${pl.now.pen?"m":"z"}">今回${pl.now.pen?"−"+pl.now.pen:"🎯"}</span>`:`<span class="pt tagnow q">今回🔒</span>`;
+    return `<div class="sc">${pdV(i)}<span class="nm">${esc(pl.name)}${ME===i?'<span class="badge">じぶん</span>':""}</span>${tag}<span class="pt ${pl.vis?"m":"z"}">${pl.vis}失点${pl.hid?`<span class="q" style="color:#8a6a00">＋🔒${pl.hid}</span>`:""}</span></div>`;
+  }).join("");
+}
+function renderQres(V,canNext){
+  $("qrBig").textContent=`第${V.qi+1}問「${V.topic.title}」の結果`;
+  renderLadder($("qrLadder"),V.ladder);
+  const el=$("qrScores");el.className="qlist"+(V.players.length<=3?" one":"")+(V.players.length>4?" many":"");
+  el.innerHTML=V.players.map((pl,i)=>{const r=V.qrows[i];
+    return `<div class="qi" data-p="${i}"><div class="top">${pdV(i)}<span class="nm">${esc(pl.name)}</span><span style="color:${r.sum?"#c4462c":"var(--ok)"}">${penTxt(r.sum)}</span></div>
+      <div class="bd">${r.picks.map(x=>`${x.rank}位(${x.start}から${x.pen?"−"+x.pen:"🎯"})`).join(" ")}</div></div>`;}).join("");
+  $("qrNext").textContent=V.qi+1>=V.qCount?"最終結果へ 👑":"次の問題へ ▶";
+  $("qrNext").disabled=!canNext;if(!canNext)$("qrNext").textContent="ホストが進めるのを待っています…";
+}
+function renderFinal(V,canAgain){
+  const F=V.final;let pos=0,prev=null;
+  $("fnList").innerHTML=F.ranked.map((p,k)=>{if(p.total!==prev){pos=k+1;prev=p.total;}
+    return `<div class="res ${pos===1?"win":""}"><div class="pos">${pos}</div>${pdV(p.i,1)}<div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}${p.cpu?" 🤖":""}${ME===p.i?'<span class="badge">じぶん</span>':""}</div><div class="detail">${p.qs.map((s,j)=>`第${j+1}問 ${s?"−"+s:"0"}`).join("　")}</div></div><div class="tot">${p.total?"−"+p.total:"0"}</div></div>`;}).join("");
+  const win=F.ranked.filter(p=>p.total===F.ranked[0].total).map(p=>p.name);
+  $("fnBig").textContent=win.length>1?`${win.join("・")} が同率優勝！`:`${win[0]} の優勝！`;
+  $("fnAwards").innerHTML=F.awards.map(a=>`<div class="award">${esc(a)}</div>`).join("");
+  $("fnList").classList.toggle("many",F.ranked.length>5);$("final").classList.toggle("many",F.ranked.length>5);
+  $("fnAgain").disabled=!canAgain;$("fnAgain").textContent=canAgain?"🔁 もう一回":"ホストを待っています";
+}
+$("qrLadder").addEventListener("click",e=>{const s=e.target.closest(".slot");if(!s||!VV||!VV.ladder)return;const r=+s.dataset.r,x=VV.ladder[r-1];if(!x||!x.n)return;
+  toast(`${r}位 ${x.n}（${x.v}）${x.who&&x.who.length?" ← "+x.who.map(i=>VV.players[i].name).join("・"):""}`,2600);});
+$("qrScores").addEventListener("click",e=>{const d=e.target.closest(".qi");if(!d)return;toast(d.querySelector(".nm").textContent+"："+d.querySelector(".bd").textContent,3200);});
+$("openLadder").addEventListener("click",()=>{if(!VV||!VV.ladder)return;renderLadder($("mLadderBody"),VV.ladder);openM("mLadder");});
+
+/* ===== 公開アニメ ===== */
+let rvTimer=null,stopT=null,rvDone=true,rvSeq=-1,rvOnDone=null;
+const MURMUR=["セーフ…","まだまだ…","ドキドキ…","つぎは…？","ここじゃない…"];
+function stopAnim(){clearInterval(rvTimer);clearTimeout(stopT);}
+function playReveal(V,onDone){
+  const R=V.R;rvSeq=R.seq;rvDone=false;rvOnDone=onDone;
+  let lad=R.before.map(x=>({...x})),i=0;
+  $("rvBig").textContent=`${R.round}巡目の答え合わせ`;$("rvSub").textContent=R.auto?`残り1つなので全員「${R.auto}」`:`${R.start}位から順に開けていきます…`;
+  $("rvCard").className="bigcard";$("rvCard").innerHTML=`<div class="r">${R.start}位</div><div class="x"><b>？？？</b><small>ここから公開！</small></div>`;
+  $("rvNext").disabled=true;$("rvNext").textContent="公開中…";$("rvSkip").disabled=false;$("rvSkip").textContent="⏩ スキップ";
+  renderLadder($("rvLadder"),lad);renderScores(R.beforeP,false);
+  show("reveal");stopAnim();
+  rvTimer=setInterval(()=>{
+    if(i>=R.steps.length){finish(true);return;}
+    const s=R.steps[i++];
+    if(s.r===R.stop){finish(true);return;}
+    if(s.skip){lad[s.r-1]={st:"skip"};$("rvCard").innerHTML=`<div class="r">${s.r}位</div><div class="x"><b>🔒 選択ずみ</b><small>だれかの秘密の回答。とばします</small></div>`;beep(300,.05,"square",.03);}
+    else{lad[s.r-1]={st:"open",n:s.n,v:s.v};$("rvCard").innerHTML=`<div class="r">${s.r}位</div><div class="x"><b>${esc(s.n)}</b><small>${esc(s.v)}</small></div>`;beep(420+i*22,.05);}
+    $("rvSub").textContent=MURMUR[Math.random()*MURMUR.length|0];
+    renderLadder($("rvLadder"),lad,{now:s.r});
+  },[0,900,560,240][S.speed]);
+  function finish(drama){
+    if(rvDone)return;rvDone=true;stopAnim();
+    $("rvSkip").disabled=true;$("rvSkip").textContent="✓ 公開完了";
+    $("rvCard").className="bigcard stop";$("rvCard").innerHTML=`<div class="r">🛑</div><div class="x"><b>ストップ！</b><small>${R.stop}位で止まった…だれの回答？</small></div>`;
+    renderLadder($("rvLadder"),V.ladder,{stop:R.stop});
+    beep(200,.25,"sawtooth",.05);buzz(60);
+    stopT=setTimeout(()=>{
+      const pen=R.pen,names=R.who.map(i=>esc(V.players[i].name)).join("・");
+      $("rvCard").className="bigcard "+(pen===0?"perfect":"stop");
+      $("rvCard").innerHTML=`<div class="r">${R.stop}位</div><div class="x"><b>${esc(R.stopN)}</b><small>${esc(R.stopV)}　${names} ${pen===0?"🎯ピッタリ！0失点":"−"+pen+"失点（"+R.start+"−"+R.stop+"）"}</small></div>`;
+      $("rvBig").textContent=pen===0?"🎯 ピッタリ賞！":`${R.who.map(i=>V.players[i].name).join("・")} が ${pen}失点`;
+      $("rvSub").textContent="ほかの人の回答は、このお題の最後までひみつ";
+      if(pen===0){[1046,1318,1568].forEach((f,k)=>setTimeout(()=>beep(f,.14,"triangle",.08),k*90));buzz([30,40,30,40,60]);}else{beep(1046,.18,"triangle",.07);buzz(30);}
+      renderScores(V.players,true);
+      setTimeout(()=>{rvOnDone&&rvOnDone(R);},650);
+    },drama&&S.speed<3?850:250);
+  }
+  playReveal.finish=finish;
+}
+$("rvSkip").addEventListener("click",()=>{if(!rvDone&&playReveal.finish)playReveal.finish(false);});
+
+/* =====================================================
+   ローカル（1台）モード
+   ===================================================== */
+let ME=-1; // オンラインでの自分の番号（ローカルは -1）
+const LOC={queue:[],done:[],turn:-1};
+function newLocalGame(){
+  MODE="local";ME=-1;rvSeq=-1;eNewGame(S.players,{qCount:S.qCount,len:S.len,level:S.level});showTopicLocal();
+}
+function showTopicLocal(){VV=view();renderTopicScreen(VV,true);show("topic");}
+$("startGame").addEventListener("click",()=>{if(S.players.length<2){toast("2人以上必要です");return;}newLocalGame();beep(760,.06);});
+$("reroll").addEventListener("click",()=>{if(MODE==="online"){HOST.reroll();return;}ePickRandomTopic();showTopicLocal();beep(520,.05);});
+$("topicBack").addEventListener("click",()=>{if(MODE==="local"&&G&&G.qi===0)show("setup");else askQuit();});
+$("topicOk").addEventListener("click",()=>{if(MODE==="online"){HOST.startQuestion();return;}const auto=eStartQuestion();afterRoundStartLocal(auto);});
+function afterRoundStartLocal(auto){
+  if(auto){toast(`残り1つなので全員「${G.q.auto}」に自動決定`,2400);doRevealLocal();return;}
+  LOC.queue=humanIdx();LOC.done=[];nextTurnLocal();
+}
+function nextTurnLocal(){
+  if(!LOC.queue.length){if(humanIdx().length>1){setUndo($("readyUndo"));show("ready");}else doRevealLocal();return;}
+  LOC.turn=LOC.queue.shift();
+  if(humanIdx().length>1)showPass();else openPickLocal();
+}
+function showPass(){
+  const pl=G.P[LOC.turn];
+  $("passAv").style.background=pl.color;$("passAv").textContent=first(pl.name);
+  $("passName").textContent=pl.name+" さんの番";
+  $("passNote").innerHTML=`${esc(pl.name)} さんに渡してね<br>ほかの人は目をそらして👀`;
+  $("passGo").textContent=`わたしは ${pl.name}。はじめる`;
+  setUndo($("passUndo"));show("pass");
+}
+function setUndo(btn){const last=LOC.done[LOC.done.length-1];
+  if(last===undefined||MODE!=="local"){btn.style.visibility="hidden";return;}
+  btn.style.visibility="visible";btn.textContent=`↩ ${G.P[last].name} さんの選択をやりなおす`;}
+function undoLast(){
+  const last=LOC.done[LOC.done.length-1];if(last===undefined)return;
+  confirmBox(`${esc(G.P[last].name)} さんに端末をもどして<br>選びなおしますか？`,()=>{
+    LOC.done.pop();delete G.q.cur[last];if(cur()==="pass")LOC.queue.unshift(LOC.turn);LOC.turn=last;
+    if(humanIdx().length>1)showPass();else openPickLocal();
+  },"もどす");
+}
+$("passUndo").addEventListener("click",undoLast);$("readyUndo").addEventListener("click",undoLast);
+$("passGo").addEventListener("click",()=>{openPickLocal();beep(700,.05);});
+$("readyGo").addEventListener("click",()=>{beep(880,.1,"triangle");doRevealLocal();});
+function openPickLocal(){sel=null;VV=view();renderPickHead(VV);renderGrid(VV,true);updateSel();show("pick");}
+function pickerIndex(){return MODE==="local"?LOC.turn:ME;}
+function updateSel(){
+  const pi=pickerIndex(),pl=VV.players[pi],t=VV.topic;
+  if(!pl){$("decide").disabled=true;$("decide").textContent="観戦中";$("selinfo").textContent="👀 観戦中です";return;}
+  if(MODE==="online"&&ONL.myPicked()){
+    const done=VV.picked||[];
+    $("decide").disabled=false;$("decide").textContent="↩ えらびなおす";
+    $("selinfo").innerHTML=`<span>✅ えらんだ！ ほかの人を待っています（${done.length}/${VV.players.length}）</span><span class="waitbar">${VV.players.map((p,i)=>`<span class="pd ${done.includes(i)?"done":""}" style="background:${p.color}">${i+1}</span>`).join("")}</span>`;
+    return;
+  }
+  $("decide").disabled=sel===null;$("decide").textContent=sel===null?"候補をタップしてね":"これに決定！";
+  $("selinfo").innerHTML=`${pdV(pi,1)}`+(sel===null?`<span><b>${esc(pl.name)}</b> の番：残りの中で<b>いちばん${esc(t.bot)}</b>と思うものを1つ</span>`
+     :`<span>「<b>${esc(VV.cells[sel].n)}</b>」が本当に<b>${VV.p}位</b>なら0失点。1つ上の順位になるごとに＋1失点</span>`);
+}
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button.cell");if(!b||b.disabled)return;const i=+b.dataset.i;sel=sel===i?null:i;renderGrid(VV,true);updateSel();beep(sel!==null?820:500,.04);buzz(8);});
+$("decide").addEventListener("click",()=>{
+  if(cur()!=="pick")return;
+  if(MODE==="online"){ONL.decide(sel);return;}
+  if(sel===null)return;eSetPick(LOC.turn,sel);LOC.done.push(LOC.turn);sel=null;beep(900,.08,"triangle");buzz(20);nextTurnLocal();
+});
+function doRevealLocal(){eReveal();VV=view();playReveal(VV,R=>{$("rvNext").disabled=false;$("rvNext").textContent=R.end?"結果発表へ ▶":`つぎの巡へ（${R.nextP}位から）▶`;});}
+$("rvNext").addEventListener("click",()=>{
+  if($("rvNext").disabled||cur()!=="reveal")return;$("rvNext").disabled=true;
+  if(MODE==="online"){HOST.afterReveal();return;}
+  if(G.R.end){eEndQuestion();VV=view();renderQres(VV,true);show("qres");beep(880,.12,"triangle");}
+  else afterRoundStartLocal(eStartRound());
+});
+$("qrNext").addEventListener("click",()=>{if(cur()!=="qres"||$("qrNext").disabled)return;
+  if(MODE==="online"){HOST.afterQres();return;}
+  eAfterQres();VV=view();if(G.phase==="final"){renderFinal(VV,true);show("final");fanfare();}else showTopicLocal();});
+function fanfare(){[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.07),i*130));buzz([40,60,40,60,80]);}
+$("fnHome").addEventListener("click",()=>{if(MODE==="online"){ONL.leave();return;}G=null;show("home");});
+$("fnAgain").addEventListener("click",()=>{if(MODE==="online"){HOST.backToLobby();return;}newLocalGame();});
+$("fnCopy").addEventListener("click",()=>{
+  const F=VV.final;const txt="【ギリギリランキング】\n"+F.titles.map((h,i)=>`第${i+1}問 ${h}`).join("\n")+"\n"+F.ranked.map((p,k)=>`${k+1}. ${p.name} ${p.total}失点`).join("\n");
+  try{navigator.clipboard.writeText(txt).then(()=>toast("結果をコピーしました"),()=>toast("コピーできませんでした"));}catch(e){toast("コピーできませんでした");}
+});
+
+/* ===== お題の一覧 ===== */
+$("pickList").addEventListener("click",()=>{if(G&&G.topic&&CAT_ORDER.includes(G.topic.cat))TL_CAT=G.topic.cat;renderTopicList();openM("mTopics");});
+function renderTopicList(){
+  const used=G?G.used:[],curT=G&&G.topic?G.topic.title:"";
+  const item=(t,i,c)=>`<button data-i="${i}" class="${used.includes(t.title)?"used":""} ${t.title===curT?"cur":""} ${c?"cust":""}" style="--cc:${CAT_COLORS[t.cat]||"#999"}"><span>${used.includes(t.title)?"✓ ":""}${esc(t.title)}</span>${c?`<span class="edit" data-edit="${esc(c)}">✏️</span>`:""}</button>`;
+  const at=allTopics();
+  const cats=CAT_ORDER.filter(c=>at.some(t=>!t.custom&&t.cat===c));
+  let h=`<div class="tchips">`+cats.concat(["じぶん"]).map(c=>`<button class="tchip ${c===TL_CAT?"on":""}" data-cat="${c}" style="--cc:${CAT_COLORS[c]||"#ffc23d"}">${c==="じぶん"?"✏️じぶん":c}</button>`).join("")+`</div>`;
+  const list=TL_CAT==="じぶん"?at.map((t,i)=>t.custom?item(t,i,t.cid):"").join("")+`<button class="mk" id="tlMake">＋ お題を作る</button>`:at.map((t,i)=>!t.custom&&t.cat===TL_CAT?item(t,i):"").join("");
+  $("tList").innerHTML=h+`<div class="tgrid">${list}</div>`;
+}
+let TL_CAT="食べもの";
+$("tList").addEventListener("click",e=>{
+  const ch=e.target.closest("[data-cat]");if(ch){TL_CAT=ch.dataset.cat;renderTopicList();return;}
+  const ed=e.target.closest("[data-edit]");if(ed){e.stopPropagation();closeM("mTopics");openEditor(ed.dataset.edit,"topic");return;}
+  if(e.target.closest("#tlMake")){closeM("mTopics");openEditor(null,"topic");return;}
+  const b=e.target.closest("button[data-i]");if(!b)return;const t=allTopics()[+b.dataset.i];
+  const go=()=>{closeM("mTopics");if(MODE==="online")HOST.setTopic(t);else{eSetTopic(t);showTopicLocal();}};
+  if(G&&G.used.includes(t.title))confirmBox("このお題はこのゲームでもう出ました。<br>もう一度やりますか？",go,"やる");else go();
+});
+
+/* ===== お題エディタ ===== */
+let edId=null,edFrom="home";
+function openEditor(id,from){
+  edId=id;edFrom=from||"home";const c=CUSTOM.find(x=>x.id===id);
+  $("edHead").textContent=c?"お題を編集":"お題を作る";
+  $("edTitle").value=c?c.title:"";$("edTop").value=c?c.top:"人気";$("edBot").value=c?c.bot:"人気がない";$("edItems").value=c?c.items.join("\n"):"";
+  $("edDelete").style.display=c?"":"none";$("edShare").style.display=c?"":"none";
+  edCount();show("editor");
+}
+const edLines=()=>$("edItems").value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+function edCount(){const n=edLines().length,dup=new Set(edLines()).size!==n;$("edCount").textContent=`${n}個${dup?"（同じ名前があるよ）":""}`;$("edCount").className="counter"+(n<10||n>30||dup?" ng":"");}
+$("edItems").addEventListener("input",edCount);
+$("goMake").addEventListener("click",()=>openEditor(null,"home"));
+$("edBack").addEventListener("click",()=>edClose());
+function edClose(){if(edFrom==="topic"&&G)show("topic");else show("home");}
+$("edSave").addEventListener("click",()=>{
+  const title=$("edTitle").value.trim(),items=edLines();
+  if(!title){toast("お題の名前を入れてね");return;}
+  if(items.length<10||items.length>30){toast("ランキングは10〜30個にしてね（いま"+items.length+"個）");return;}
+  if(new Set(items).size!==items.length){toast("同じ名前が2回あるよ");return;}
+  const c={id:edId||("c"+Date.now().toString(36)),title:title.slice(0,24),top:$("edTop").value.trim().slice(0,8)||"上位",bot:$("edBot").value.trim().slice(0,8)||"下位",items:items.map(s=>s.slice(0,24))};
+  const i=CUSTOM.findIndex(x=>x.id===c.id);if(i>=0)CUSTOM[i]=c;else CUSTOM.push(c);store.set("custom",CUSTOM);
+  toast("保存しました！お題の一覧から選べます");edClose();
+});
+$("edDelete").addEventListener("click",()=>confirmBox("このお題を削除しますか？",()=>{CUSTOM=CUSTOM.filter(x=>x.id!==edId);store.set("custom",CUSTOM);toast("削除しました");edClose();},"削除"));
+function b64e(s){return btoa(unescape(encodeURIComponent(s)));}function b64d(s){return decodeURIComponent(escape(atob(s)));}
+$("edShare").addEventListener("click",()=>{const c=CUSTOM.find(x=>x.id===edId);if(!c)return;
+  const code="GIRI1:"+b64e(JSON.stringify({t:c.title,a:c.top,b:c.bot,i:c.items}));
+  try{navigator.clipboard.writeText(code).then(()=>toast("共有コードをコピーしました。友だちに送ってね"),()=>toast("コピーできませんでした"));}catch(e){toast("コピーできませんでした");}});
+$("edImport").addEventListener("click",()=>{$("impText").value="";openM("mImport");});
+$("impGo").addEventListener("click",()=>{
+  try{const s=$("impText").value.trim().replace(/^GIRI1:/,"");const o=JSON.parse(b64d(s));
+    if(!o.t||!Array.isArray(o.i)||o.i.length<10||o.i.length>30)throw 0;
+    CUSTOM.push({id:"c"+Date.now().toString(36),title:String(o.t).slice(0,24),top:String(o.a||"上位").slice(0,8),bot:String(o.b||"下位").slice(0,8),items:o.i.map(x=>String(x).slice(0,24))});
+    store.set("custom",CUSTOM);closeM("mImport");toast("お題を追加しました！");edClose();
+  }catch(e){toast("コードが読めませんでした");}
+});
+
+/* =====================================================
+   オンライン（Firebase Realtime Database）
+   ルーム：girigiri/rooms/{4けた}
+   ホストのスマホだけが本当の順位を持ち、画面用データ(pub)だけを配る
+   ===================================================== */
+const NET={
+  async init(){
+    if(this.ok)return;
+    if(window.__NETMOCK){Object.assign(this,window.__NETMOCK.connect());this.ok=true;return;}
+    if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.databaseURL)throw new Error("noconfig");
+    const base=`https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
+    const [A,U,D]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-database.js")]);
+    const app=A.initializeApp(FIREBASE_CONFIG,"girigiri"),auth=U.getAuth(app),cred=await U.signInAnonymously(auth),db=D.getDatabase(app);
+    const R=p=>D.ref(db,"girigiri/"+p);
+    this.uid=cred.user.uid;
+    this.get=async p=>(await D.get(R(p))).val();
+    this.set=(p,v)=>D.set(R(p),v);this.update=(p,v)=>D.update(R(p),v);this.remove=p=>D.remove(R(p));
+    this.on=(p,cb)=>D.onValue(R(p),s=>cb(s.val()));
+    this.onDisc=(p,v)=>{const o=D.onDisconnect(R(p));return v===null?o.remove():o.set(v);};
+    this.tx=(p,fn)=>D.runTransaction(R(p),fn);
+    this.ok=true;
+  }
+};
+const ON={code:null,isHost:false,room:null,unsub:null,pubSeq:-1,lastPhase:null,myPickKey:null};
+$("onName").value=store.get("onName","");
+$("goOnline").addEventListener("click",()=>{MODE="online";$("onMsg").textContent="ルームを作ると4けたの番号が出ます。友だちはその番号で入れます。";show("online");});
+function netErr(e){
+  if(e&&e.message==="noconfig")$("onMsg").innerHTML="⚠ まだFirebaseの設定が入っていません。<br>HTMLの上の方の FIREBASE_CONFIG に、連想ババ抜きと同じ設定を貼ってね。";
+  else $("onMsg").textContent="⚠ 接続できませんでした。通信を確認してもう一度ためしてね。";
+}
+function myName(){const n=$("onName").value.trim().slice(0,8);if(!n){toast("名前を入れてね");return null;}store.set("onName",n);return n;}
+$("onCreate").addEventListener("click",async()=>{const name=myName();if(!name)return;
+  try{await NET.init();}catch(e){netErr(e);return;}
+  for(let k=0;k<20;k++){
+    const code=String(1000+Math.random()*9000|0);
+    const res=await NET.tx("rooms/"+code,r=>{if(r&&r.host&&Date.now()-(r.t||0)<6*3600e3)return;return {host:NET.uid,t:Date.now(),status:"lobby",settings:{qCount:S.qCount,len:S.len,level:S.level}};});
+    if(res&&res.committed){await ONL.enter(code,name);return;}
+  }
+  toast("ルームを作れませんでした。もう一度ためしてね");
+});
+$("onJoin").addEventListener("click",async()=>{const name=myName();if(!name)return;const code=$("onCode").value.replace(/\D/g,"");
+  if(code.length!==4){toast("4けたの番号を入れてね");return;}
+  try{await NET.init();}catch(e){netErr(e);return;}
+  const r=await NET.get("rooms/"+code);
+  if(!r||!r.host){$("onMsg").textContent="⚠ その番号のルームが見つかりません";return;}
+  if(r.status!=="lobby"&&!(r.members&&r.members[NET.uid])){$("onMsg").textContent="⚠ そのルームはゲーム中です。終わるまで待ってね";return;}
+  await ONL.enter(code,name);
+});
+const ONL={
+  async enter(code,name){
+    MODE="online";ON.code=code;ON.pubSeq=-1;ON.lastPhase=null;rvSeq=-1;
+    const old=await NET.get(`rooms/${code}/members/${NET.uid}`);
+    await NET.update(`rooms/${code}/members/${NET.uid}`,{name,t:old&&old.t||Date.now(),on:true});
+    NET.onDisc(`rooms/${code}/members/${NET.uid}/on`,false);
+    store.set("lastRoom",code);
+    ON.unsub&&ON.unsub();ON.unsub=NET.on("rooms/"+code,r=>ONL.onRoom(r));
+  },
+  onRoom(r){
+    if(!r||!r.host){toast("ルームがなくなりました");ONL.reset();show("home");return;}
+    ON.room=r;ON.isHost=r.host===NET.uid;
+    if(ON.isHost)HOST.onRoom(r);
+    if(r.status==="lobby"){G=ON.isHost?G:null;renderRoom(r);if(cur()!=="room"&&cur()!=="editor")show("room");return;}
+    if(!r.pub)return;
+    let V;try{V=JSON.parse(r.pub);}catch(e){return;}
+    const map=V.uids||[];ME=map.indexOf(NET.uid);
+    ONL.applyView(V);
+  },
+  applyView(V){
+    const changed=V.seq!==ON.pubSeq;ON.pubSeq=V.seq;VV=V;
+    if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ON.isHost);if(cur()!=="editor")show("topic");}}
+    else if(V.phase==="pick"){
+      if(changed){sel=null;ON.myPickKey=`${V.qi}_${V.round}`;}
+      renderPickHead(V);const can=ME>=0&&!ONL.myPicked();renderGrid(V,can);updateSel();
+      if(cur()!=="pick")show("pick");
+    }
+    else if(V.phase==="reveal"){if(V.R.seq!==rvSeq)playReveal(V,()=>ONL.revealDone(V));else if(rvDone)ONL.revealDone(V);}
+    else if(V.phase==="qres"){renderQres(V,ON.isHost);if(changed||cur()!=="qres"){show("qres");beep(880,.12,"triangle");}}
+    else if(V.phase==="final"){renderFinal(V,ON.isHost);if(changed||cur()!=="final"){show("final");fanfare();}}
+  },
+  revealDone(V){
+    if(ON.isHost){$("rvNext").disabled=false;$("rvNext").textContent=V.R.end?"結果発表へ ▶":`つぎの巡へ（${V.R.nextP}位から）▶`;}
+    else{$("rvNext").disabled=true;$("rvNext").textContent="ホストが進めるのを待っています…";}
+  },
+  myPicked(){const r=ON.room;return !!(r&&r.picks&&r.picks[ON.myPickKey]&&r.picks[ON.myPickKey][NET.uid]!==undefined);},
+  decide(s){
+    if(ONL.myPicked()){NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);return;}
+    if(s===null)return;NET.set(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`,s);beep(900,.08,"triangle");buzz(20);
+  },
+  async leave(){
+    stopAnim();
+    if(ON.code&&NET.ok){
+      if(ON.isHost){const r=ON.room||{};const others=Object.entries(r.members||{}).filter(([u])=>u!==NET.uid).sort((a,b)=>a[1].t-b[1].t);
+        if(others.length&&r.status==="lobby")await NET.update("rooms/"+ON.code,{host:others[0][0]});
+        else if(!others.length||r.status!=="lobby")await NET.remove("rooms/"+ON.code);
+        store.del("host_"+ON.code);
+      }
+      else await NET.remove(`rooms/${ON.code}/members/${NET.uid}`);
+    }
+    ONL.reset();show("home");
+  },
+  reset(){ON.unsub&&ON.unsub();ON.unsub=null;ON.code=null;ON.isHost=false;ON.room=null;G=null;MODE="local";ME=-1;}
+};
+$("roomLeave").addEventListener("click",()=>askQuit());
+$("roomShare").addEventListener("click",()=>{try{navigator.clipboard.writeText(`ギリギリランキングであそぼう！ルーム番号：${ON.code}`).then(()=>toast("ルーム番号をコピーしました"));}catch(e){toast("ルーム番号："+ON.code);}});
+function roomMembers(r){return Object.entries(r.members||{}).sort((a,b)=>a[1].t-b[1].t).map(([uid,m])=>({uid,name:m.name,on:m.on!==false}));}
+function roomCpus(r){return Object.entries(r.cpus||{}).sort((a,b)=>a[1].t-b[1].t).map(([id,c])=>({id,name:c.name}));}
+function renderRoom(r){
+  $("roomCode").textContent=ON.code;
+  const ms=roomMembers(r),cs=roomCpus(r);
+  $("roomCount").textContent=`（${ms.length+cs.length}/8）`;
+  $("roomMembers").innerHTML=ms.map((m,i)=>`<div class="mrow"><span class="pd big" style="background:${COLORS[i]}">${i+1}</span><span class="nm ${m.on?"":"off"}">${esc(m.name)}${m.uid===NET.uid?'<span class="badge">じぶん</span>':""}</span><span class="tag">${m.uid===r.host?"👑 ホスト":m.on?"":"📴 切断中"}</span></div>`).join("")+
+    cs.map((c,k)=>`<div class="mrow"><span class="pd big" style="background:${COLORS[ms.length+k]}">${ms.length+k+1}</span><span class="nm">${esc(c.name)} 🤖</span>${ON.isHost?`<button data-cpu="${c.id}" aria-label="CPUを外す">✕</button>`:""}</div>`).join("");
+  $("roomCpuRow").style.display=ON.isHost?"":"none";$("roomAddCpu").disabled=ms.length+cs.length>=8;
+  if(ON.isHost)renderOpts($("optsRoom"),["qCount","len","level","speed"],()=>NET.update(`rooms/${ON.code}/settings`,{qCount:S.qCount,len:S.len,level:S.level}),{level:!cs.length});
+  else{$("optsRoom").innerHTML=`<div class="opt" style="pointer-events:none"><small>問題数</small><b>${OPT_L.qCount(r.settings.qCount)}</b></div><div class="opt" style="pointer-events:none"><small>1問の長さ</small><b>${OPT_L.len(r.settings.len)}</b></div>`;
+    renderOptsSpeed();}
+  $("roomStart").style.display=ON.isHost?"":"none";$("roomWait").style.display=ON.isHost?"none":"";
+  $("roomStart").disabled=ms.length+cs.length<2;$("roomStart").textContent=ms.length+cs.length<2?"2人以上でスタートできます":"スタート ▶";
+}
+function renderOptsSpeed(){const el=document.createElement("div");$("optsRoom").appendChild(el);const b=document.createElement("button");b.className="opt";b.innerHTML=`<small>公開の演出（じぶんだけ）</small><b>${OPT_L.speed(S.speed)}</b>`;
+  b.onclick=()=>{const a=OPT.speed;S.speed=a[(a.indexOf(S.speed)+1)%3];saveSetup();b.querySelector("b").textContent=OPT_L.speed(S.speed);};el.replaceWith(b);}
+$("roomMembers").addEventListener("click",e=>{const b=e.target.closest("[data-cpu]");if(b&&ON.isHost)NET.remove(`rooms/${ON.code}/cpus/${b.dataset.cpu}`);});
+$("roomAddCpu").addEventListener("click",()=>{const r=ON.room;const names=roomMembers(r).concat(roomCpus(r));
+  NET.set(`rooms/${ON.code}/cpus/k${Date.now().toString(36)}`,{name:nextCpuName(names),t:Date.now()});});
+$("roomStart").addEventListener("click",()=>HOST.start());
+
+/* ===== ホストの進行 ===== */
+const HOST={
+  save(){if(G&&ON.code){try{store.set("host_"+ON.code,{G,t:Date.now()});}catch(e){}}},
+  restore(){const s=store.get("host_"+ON.code,null);if(s&&s.G&&Date.now()-s.t<3*3600e3){G=s.G;return true;}return false;},
+  publish(){
+    if(!G)return;const V=view();V.uids=G.P.map(p=>p.uid||null);
+    HOST.save();NET.update("rooms/"+ON.code,{pub:JSON.stringify(V),status:"game"});
+  },
+  start(){
+    rvSeq=-1;const r=ON.room,ms=roomMembers(r),cs=roomCpus(r);
+    if(ms.length+cs.length<2){toast("2人以上必要です");return;}
+    const players=ms.map(m=>({name:m.name,uid:m.uid,cpu:false})).concat(cs.map(c=>({name:c.name,cpu:true})));
+    eNewGame(players,{qCount:r.settings.qCount,len:r.settings.len,level:r.settings.level});
+    NET.remove(`rooms/${ON.code}/picks`);HOST.publish();
+  },
+  reroll(){ePickRandomTopic();HOST.publish();beep(520,.05);},
+  setTopic(t){eSetTopic(t);HOST.publish();},
+  startQuestion(){const auto=eStartQuestion();HOST.afterRoundStart(auto);},
+  afterRoundStart(auto){if(auto){eReveal();}HOST.publish();if(!auto)HOST.check();},
+  // ルームの変化を見て、全員そろったら公開
+  onRoom(r){
+    if(r.status==="game"&&!G){if(!HOST.restore()){toast("進行データが見つからないためロビーに戻ります");NET.update("rooms/"+ON.code,{status:"lobby",pub:null});return;}
+      // 復帰したら最新の画面を配りなおす
+      setTimeout(()=>HOST.publish(),0);}
+    if(G&&G.phase==="pick")HOST.check(r);
+  },
+  check(r){
+    r=r||ON.room;if(!G||G.phase!=="pick"||!r)return;
+    const key=`${G.qi}_${G.q.round}`,pk=(r.picks&&r.picks[key])||{},mem=r.members||{};
+    let changed=false;
+    G.P.forEach((p,i)=>{if(p.cpu)return;const v=pk[p.uid];
+      const off=!mem[p.uid]||mem[p.uid].on===false;
+      if(v!==undefined){if(G.q.cur[i]!==G.q.order[v]&&eSetPick(i,v))changed=true;}
+      // 切断・退出した人はCPUが代わりに選ぶ
+      else if(off){if(G.q.cur[i]===undefined){G.q.cur[i]=cpuPick(i,availRanks());changed=true;}}
+      else if(G.q.cur[i]!==undefined){delete G.q.cur[i];changed=true;}
+    });
+    if(eAllPicked()){eReveal();HOST.publish();return;}
+    if(changed)HOST.publish();
+  },
+  fillMissing(){if(!G||G.phase!=="pick")return;const av=availRanks();G.P.forEach((p,i)=>{if(G.q.cur[i]===undefined)G.q.cur[i]=cpuPick(i,av);});toast("未回答の人のぶんをCPUが選びました");eReveal();HOST.publish();},
+  afterReveal(){if(!G)return;if(G.R.end)eEndQuestion();else{const auto=eStartRound();if(auto)eReveal();}HOST.publish();if(G.phase==="pick")HOST.check();},
+  afterQres(){eAfterQres();HOST.publish();},
+  backToLobby(){G=null;store.del("host_"+ON.code);NET.update("rooms/"+ON.code,{status:"lobby",pub:null,picks:null});}
+};
+
+/* ===== あそびかた ===== */
+const RULES=[
+ {t:"どんなゲーム？",h:`<div class="step"><span class="num">1</span><div>お題ごとに<b>ランキングの候補</b>（ふつう30個）が出ます。<b>順位はかくされています</b>。</div></div>
+  <div class="step"><span class="num">2</span><div>みんな同時に「<b>残っている中でいちばん下の順位</b>」だと思う候補を1つ選びます。<br>例：「人気の犬種」なら、いちばん<b>人気がない</b>犬種。</div></div>
+  <div class="step"><span class="num">3</span><div>ギリギリ当てるほど<b>失点が少ない</b>。合計失点が少ない人の勝ち！</div></div>`},
+ {t:"公開のしかた",h:`<div class="step"><span class="num">1</span><div>全員が選んだら、<b>いちばん下の順位から順に</b>公開します。</div></div>
+  <div class="step"><span class="num">2</span><div>その巡でいちばん下の順位の回答が出たら<b>ストップ</b>。その人の失点だけ公開されます。</div></div>
+  <div class="step"><span class="num">3</span><div>ほかの人の回答は「<b>🔒？位</b>」のまま。順位と失点は<b>そのお題の最後</b>まで秘密です。</div></div>`},
+ {t:"失点の計算",h:`<div class="ex">失点 ＝ <b>その巡の公開スタート順位 − 選んだ候補の本当の順位</b></div>
+  <div class="ex">例）最初の巡（30位から）に<br>・30位を選んだ → <b>0失点🎯</b><br>・28位を選んだ → <b>2失点</b><br>・20位を選んだ → <b>10失点</b></div>
+  <div>あいだに🔒（だれかの回答）があっても、失点の数にふくみます。同じ巡なら、ほかの人と同じ候補を選んでもOK。一度選ばれた候補はもう選べません。</div>`},
+ {t:"つぎの巡へ",h:`<div class="ex">例）27位・26位・20位が選ばれた<br>→ 30・29・28・27位まで公開してストップ<br>→ 27位の人は 30−27＝<b>3失点</b><br>→ 次は<b>25位から</b>（26位は選ばれているので飛ばす）</div>
+  <div>公開の途中で飛ばされた🔒の位置から、だれかの順位が予想できることも。それも読み合いのうち！ 1位まで進んだら全部を答え合わせします。</div>`},
+ {t:"あそびかたいろいろ",h:`<div class="step"><span class="num">📱</span><div><b>1台であそぶ</b>：名前の画面が出たら端末を受け取って選びます。まちがえたら「↩ やりなおす」。</div></div>
+  <div class="step"><span class="num">🌐</span><div><b>みんなのスマホ</b>：ホストがルームを作り、4けたの番号で友だちが入ります。全員が自分のスマホで同時に選べます。</div></div>
+  <div class="step"><span class="num">✏️</span><div><b>お題を作る</b>：1位から順に10〜30個書くだけ。共有コードで友だちにも送れます。</div></div>`},
+ {t:"色の見かた",h:`<div><span class="sw" style="background:#fff"></span><b>白</b>：まだ選べる候補</div>
+  <div><span class="sw" style="background:#8a7bb0"></span><b>うす紫</b>：公開ずみ（順位つき）。もう選べない</div>
+  <div><span class="sw" style="background:var(--hidden)"></span><b>黄色🔒</b>：だれかが選んだ候補。順位はまだ秘密</div>
+  <div><span class="sw" style="background:var(--pub)"></span><b>ピンク📌</b>：ストップした回答。失点が公開ずみ</div>
+  <div><span class="pd" style="background:#e8492b">1</span> 丸の数字はプレイヤー番号です</div>`},
+];
+let rp=0;
+function renderRule(){$("ruleTitle").textContent=RULES[rp].t;$("ruleBody").innerHTML=RULES[rp].h;$("rulePages").innerHTML=RULES.map((_,i)=>`<i data-p="${i}" class="${i===rp?"on":""}"></i>`).join("");
+  $("rulePrev").disabled=rp===0;$("ruleNext").textContent=rp===RULES.length-1?"わかった！":"つぎへ ›";}
+function openRules(p){rp=p;renderRule();openM("mRules");}
+$("goRules").addEventListener("click",()=>openRules(0));
+$("rulePrev").addEventListener("click",()=>{if(rp>0){rp--;renderRule();}});
+$("ruleNext").addEventListener("click",()=>{if(rp<RULES.length-1){rp++;renderRule();}else closeM("mRules");});
+$("rulePages").addEventListener("click",e=>{const i=e.target.closest("i");if(i){rp=+i.dataset.p;renderRule();}});
+let sx=null;$("ruleBody").addEventListener("touchstart",e=>{sx=e.touches[0].clientX;},{passive:true});
+$("ruleBody").addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
+  if(dx<-40&&rp<RULES.length-1){rp++;renderRule();}else if(dx>40&&rp>0){rp--;renderRule();}});
+
+window.__giri={TOPICS,parseTopic,buildSample,FMT,get G(){return G;},S,view,ON,NET,HOST,ONL,get VV(){return VV;}};
+</script>
+</body>
+</html>
