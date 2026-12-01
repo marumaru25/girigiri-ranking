@@ -269,6 +269,10 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .tgrid button span{overflow:hidden;text-overflow:ellipsis}
 .tgrid button.used{opacity:.45}.tgrid button.cur{background:var(--accent2)}
 .tgrid .mk{background:#fff1d6;border-left-color:var(--accent2);justify-content:center;font-weight:900}
+.who{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-weight:900;font-size:15px;background:rgba(0,0,0,.22);border-radius:14px;padding:5px 6px 5px 12px;flex:none;min-height:46px}
+#tWho{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+#passChooser{flex:none;border:0;border-radius:11px;background:#fff;color:#3a2470;font-weight:900;font-size:14px;padding:0 12px;min-height:36px;font-family:inherit}
+.tnote{font-size:12.5px;font-weight:800;color:#8a4a00;background:#fff3d6;border-radius:10px;padding:6px 10px;flex:none}
 .badge{display:inline-block;font-size:10px;font-weight:900;background:var(--accent2);color:var(--ink);border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:1px}
 </style>
 </head>
@@ -344,6 +348,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
       <div class="preview" id="tPrev"></div>
       <div class="src" id="tSrc"></div>
     </div>
+    <div class="who"><span id="tWho"></span><button id="passChooser">👤 かえる</button></div>
     <div class="row" id="topicCtl"><button class="btn ghost grow" id="reroll">🎲 別のお題</button><button class="btn ghost grow" id="pickList">📋 一覧から選ぶ</button></div>
   </div>
   <button class="btn main" id="topicOk" style="margin-top:10px">このお題でスタート ▶</button>
@@ -712,11 +717,11 @@ const allTopics=()=>TOPICS.concat(CUSTOM.map(customTopic));
 /* ===== 設定 ===== */
 function loadPlayers(){let p=store.get("players",null);if(!Array.isArray(p)||p.length<2)p=[{name:"あなた",cpu:false},{name:"ロボ太",cpu:true},{name:"AIこ",cpu:true}];
   return p.slice(0,8).map(x=>({name:String(x&&x.name||"").slice(0,8),cpu:!!(x&&x.cpu)}));}
-const S={players:loadPlayers(),qCount:store.get("qCount",2),len:store.get("len",1),level:store.get("level",2),speed:store.get("speed",2)};
-const OPT={qCount:[1,2,3],len:[1,2],level:[1,2,3],speed:[1,2,3]};
-const OPT_L={qCount:v=>v+"問",len:v=>v===1?"ふつう（最後まで）":"みじかめ（11位まで）",level:v=>["","やさしい","ふつう","つよい"][v],speed:v=>["","じっくり","ふつう","はやい"][v]};
-const OPT_T={qCount:"問題数",len:"1問の長さ",level:"CPUの強さ",speed:"公開の演出"};
-function saveSetup(){store.set("players",S.players);["qCount","len","level","speed"].forEach(k=>store.set(k,S[k]));}
+const S={chooser:store.get("chooser",2),players:loadPlayers(),qCount:store.get("qCount",2),len:store.get("len",1),level:store.get("level",2),speed:store.get("speed",2)};
+const OPT={qCount:[1,2,3],len:[1,2],level:[1,2,3],speed:[1,2,3],chooser:[1,2,3]};
+const OPT_L={chooser:v=>["","ホストだけ","順番に交代","ランダム"][v],qCount:v=>v+"問",len:v=>v===1?"ふつう（最後まで）":"みじかめ（11位まで）",level:v=>["","やさしい","ふつう","つよい"][v],speed:v=>["","じっくり","ふつう","はやい"][v]};
+const OPT_T={chooser:"お題を選ぶ人",qCount:"問題数",len:"1問の長さ",level:"CPUの強さ",speed:"公開の演出"};
+function saveSetup(){store.set("players",S.players);["qCount","len","level","speed","chooser"].forEach(k=>store.set(k,S[k]));}
 function renderOpts(el,keys,onChange,disabled={}){
   el.innerHTML=keys.map(k=>`<button class="opt" data-k="${k}" ${disabled[k]?"disabled":""}><small>${OPT_T[k]}</small><b>${OPT_L[k](S[k])}</b></button>`).join("");
   el.onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const k=b.dataset.k,a=OPT[k];S[k]=a[(a.indexOf(S[k])+1)%a.length];saveSetup();beep(700,.04);onChange&&onChange(k);};
@@ -738,7 +743,7 @@ function renderSetup(){
     pl.appendChild(r);
   });
   $("addHuman").disabled=$("addCpu").disabled=S.players.length>=8;
-  renderOpts($("optsLocal"),["qCount","len","level","speed"],renderSetup,{level:!S.players.some(p=>p.cpu)});
+  renderOpts($("optsLocal"),["qCount","len","chooser","level","speed"],renderSetup,{level:!S.players.some(p=>p.cpu)});
   const humans=S.players.filter(p=>!p.cpu).length;
   const rounds=S.len===1?10:7,mins=Math.max(2,Math.round(S.qCount*rounds*(Math.max(humans,1)*14+18)/60));
   $("setupHint").textContent=(humans===0?"⚠ 人がいないのでCPUだけの観戦になります。":humans===1?"💡 1人＋CPUなので、そのまま遊べます。":`💡 人が${humans}人。自分の番で端末を受け取って選びます。`)+` 目安：約${mins}分`;
@@ -755,7 +760,8 @@ $("homeCount").textContent=TOPICS.length;
 let G=null,MODE="local";
 function eNewGame(players,opt){
   G={P:players.map((p,i)=>({name:(p.name||"").trim()||(p.cpu?"CPU":"プレイヤー")+(i+1),cpu:!!p.cpu,uid:p.uid||null,color:COLORS[i%8],total:0,qs:[]})),
-    qi:0,qCount:opt.qCount,len:opt.len,level:opt.level,used:[],topic:null,sample:null,q:null,hist:[],phase:"topic",R:null,seq:0};
+    qi:0,qCount:opt.qCount,len:opt.len,level:opt.level,chooserMode:opt.chooser||2,hostIdx:opt.hostIdx||0,used:[],topic:null,sample:null,q:null,hist:[],phase:"topic",R:null,seq:0};
+  const hs=humanIdx();G.chooser=G.chooserMode===3&&hs.length?hs[Math.random()*hs.length|0]:(G.P[G.hostIdx]&&!G.P[G.hostIdx].cpu?G.hostIdx:(hs[0]||0));
   ePickRandomTopic();
 }
 function topicMeta(t){return {title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src||"",fmt:t.fmt,asc:!!t.asc,custom:!!t.custom};}
@@ -851,10 +857,17 @@ function eEndQuestion(){
   G.hist.push({title:G.topic.title,picks:q.picks.map(x=>({pl:x.pl,pen:x.pen}))});
   G.phase="qres";G.seq++;
 }
-function eAfterQres(){G.qi++;if(G.qi>=G.qCount){G.phase="final";G.seq++;}else ePickRandomTopic();}
+function eAfterQres(){G.qi++;if(G.qi>=G.qCount){G.phase="final";G.seq++;}else{eNextChooser(false);ePickRandomTopic();}}
+// お題を選ぶ人：ホストだけ／順番に交代／ランダム（passはボタンで次の人へ）
+function eNextChooser(pass){
+  const hs=humanIdx();if(!hs.length)return;
+  if(!pass&&G.chooserMode===1)return;
+  if(!pass&&G.chooserMode===3){const c=hs.filter(i=>i!==G.chooser);G.chooser=(c.length?c:hs)[Math.random()*(c.length||hs.length)|0];return;}
+  const k=hs.indexOf(G.chooser);G.chooser=hs[(k+1)%hs.length];
+}
 // 画面用データ（本当の順位は、公開されたぶんしか入らない）
 function view(){
-  const t=G.topic,V={phase:G.phase,seq:G.seq,qi:G.qi,qCount:G.qCount,topic:t?{title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src}:null};
+  const t=G.topic,V={phase:G.phase,seq:G.seq,qi:G.qi,qCount:G.qCount,chooser:G.chooser,used:G.used.slice(),topic:t?{title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src}:null};
   V.players=playersView();
   if(G.phase==="topic"){V.preview=shuffle(G.sample.map(i=>i.n)).slice(0,9);V.n=G.sample.length;return V;}
   if(G.phase==="final"){
@@ -893,9 +906,17 @@ function renderTopicScreen(V,canCtl){
   $("tTop").textContent="▲ 1位＝いちばん"+t.top;$("tBot").textContent=V.n+"位＝いちばん"+t.bot+" ▼";
   $("tPrev").innerHTML=V.preview.map(n=>`<span>${esc(n)}</span>`).join("")+`<span style="grid-column:1/-1;text-align:center;color:var(--sub);background:none">…など、ぜんぶで${V.n}個の候補</span>`;
   $("tSrc").textContent=t.src?"出典："+t.src:"";
-  $("topicCtl").style.display=canCtl?"":"none";$("topicOk").style.display=canCtl?"":"none";$("topicWait").style.display=canCtl?"none":"";
+  const ch=V.players[V.chooser],me=MODE==="online"&&ME===V.chooser;
+  $("tWho").innerHTML=ch?`${pdV(V.chooser,1)}<span>お題を選ぶ人：${esc(ch.name)}${me?" (じぶん)":""}</span>`:"";
+  $("topicCtl").style.display="";$("reroll").style.display=canCtl?"":"none";
+  $("pickList").textContent=canCtl?"📋 一覧から選ぶ":"📋 お題一覧を見る";
+  $("passChooser").style.display=(MODE==="local"||canCtl||ON.isHost)&&humanIdxV(V).length>1?"":"none";
+  $("topicOk").style.display=canCtl?"":"none";$("topicWait").style.display=canCtl?"none":"";
+  $("topicWait").textContent=ch?`${ch.name} さんがお題を選んでいます…`:"お題を選んでいます…";
   $("topicBack").style.visibility=MODE==="local"&&V.qi===0?"visible":"hidden";
 }
+const humanIdxV=V=>V.players.map((p,i)=>i).filter(i=>!V.players[i].cpu);
+const canChooseTopic=()=>MODE==="local"||(VV&&ME===VV.chooser);
 function setGridShape(el,n,cols){el.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;el.style.gridTemplateRows=`repeat(${Math.ceil(n/cols)},minmax(0,1fr))`;}
 let sel=null;
 function renderGrid(V,interactive){
@@ -1008,9 +1029,18 @@ function newLocalGame(){
 }
 function showTopicLocal(){VV=view();renderTopicScreen(VV,true);show("topic");}
 $("startGame").addEventListener("click",()=>{if(S.players.length<2){toast("2人以上必要です");return;}newLocalGame();beep(760,.06);});
-$("reroll").addEventListener("click",()=>{if(MODE==="online"){HOST.reroll();return;}ePickRandomTopic();showTopicLocal();beep(520,.05);});
+$("reroll").addEventListener("click",()=>{if(MODE==="online"){topicAct("reroll");return;}ePickRandomTopic();showTopicLocal();beep(520,.05);});
+$("passChooser").addEventListener("click",()=>{
+  if(MODE==="online"){topicAct("pass");return;}
+  eNextChooser(true);showTopicLocal();toast(`${G.P[G.chooser].name} さんがお題を選ぶ番です`);});
+// オンライン：お題の操作はホストに頼む（ホストは直接）
+function topicAct(act,payload){
+  if(ON.isHost){HOST.doAct(act,payload,NET.uid);return;}
+  NET.set(`rooms/${ON.code}/req`,{uid:NET.uid,act,payload:payload||null,n:Date.now()+"_"+Math.random().toString(36).slice(2,7)});
+  if(act==="set")toast("お題を送りました");
+}
 $("topicBack").addEventListener("click",()=>{if(MODE==="local"&&G&&G.qi===0)show("setup");else askQuit();});
-$("topicOk").addEventListener("click",()=>{if(MODE==="online"){HOST.startQuestion();return;}const auto=eStartQuestion();afterRoundStartLocal(auto);});
+$("topicOk").addEventListener("click",()=>{if(MODE==="online"){topicAct("ok");return;}const auto=eStartQuestion();afterRoundStartLocal(auto);});
 function afterRoundStartLocal(auto){
   if(auto){toast(`残り1つなので全員「${G.q.auto}」に自動決定`,2400);doRevealLocal();return;}
   LOC.queue=humanIdx();LOC.done=[];nextTurnLocal();
@@ -1081,15 +1111,17 @@ $("fnCopy").addEventListener("click",()=>{
 });
 
 /* ===== お題の一覧 ===== */
-$("pickList").addEventListener("click",()=>{if(G&&G.topic&&CAT_ORDER.includes(G.topic.cat))TL_CAT=G.topic.cat;renderTopicList();openM("mTopics");});
+$("pickList").addEventListener("click",()=>{const c=VV&&VV.topic&&VV.topic.cat;if(c&&CAT_ORDER.includes(c))TL_CAT=c;renderTopicList();openM("mTopics");});
 function renderTopicList(){
-  const used=G?G.used:[],curT=G&&G.topic?G.topic.title:"";
+  const used=(MODE==="online"&&VV&&VV.used)||(G?G.used:[]),curT=(MODE==="online"&&VV&&VV.topic)?VV.topic.title:(G&&G.topic?G.topic.title:"");
+  const viewOnly=!canChooseTopic();
   const item=(t,i,c)=>`<button data-i="${i}" class="${used.includes(t.title)?"used":""} ${t.title===curT?"cur":""} ${c?"cust":""}" style="--cc:${CAT_COLORS[t.cat]||"#999"}"><span>${used.includes(t.title)?"✓ ":""}${esc(t.title)}</span>${c?`<span class="edit" data-edit="${esc(c)}">✏️</span>`:""}</button>`;
   const at=allTopics();
   const cats=CAT_ORDER.filter(c=>at.some(t=>!t.custom&&t.cat===c));
   let h=`<div class="tchips">`+cats.concat(["じぶん"]).map(c=>`<button class="tchip ${c===TL_CAT?"on":""}" data-cat="${c}" style="--cc:${CAT_COLORS[c]||"#ffc23d"}">${c==="じぶん"?"✏️じぶん":c}</button>`).join("")+`</div>`;
   const list=TL_CAT==="じぶん"?at.map((t,i)=>t.custom?item(t,i,t.cid):"").join("")+`<button class="mk" id="tlMake">＋ お題を作る</button>`:at.map((t,i)=>!t.custom&&t.cat===TL_CAT?item(t,i):"").join("");
-  $("tList").innerHTML=h+`<div class="tgrid">${list}</div>`;
+  const ch=VV&&VV.players&&VV.players[VV.chooser];
+  $("tList").innerHTML=(viewOnly?`<div class="tnote">👀 見るだけモード（選ぶのは ${esc(ch?ch.name:"ほかの人")} さん）。いまのお題は黄色</div>`:"")+h+`<div class="tgrid">${list}</div>`;
 }
 let TL_CAT="食べもの";
 $("tList").addEventListener("click",e=>{
@@ -1097,8 +1129,10 @@ $("tList").addEventListener("click",e=>{
   const ed=e.target.closest("[data-edit]");if(ed){e.stopPropagation();closeM("mTopics");openEditor(ed.dataset.edit,"topic");return;}
   if(e.target.closest("#tlMake")){closeM("mTopics");openEditor(null,"topic");return;}
   const b=e.target.closest("button[data-i]");if(!b)return;const t=allTopics()[+b.dataset.i];
-  const go=()=>{closeM("mTopics");if(MODE==="online")HOST.setTopic(t);else{eSetTopic(t);showTopicLocal();}};
-  if(G&&G.used.includes(t.title))confirmBox("このお題はこのゲームでもう出ました。<br>もう一度やりますか？",go,"やる");else go();
+  if(!canChooseTopic()){const ch=VV&&VV.players[VV.chooser];toast(`お題を選べるのは ${ch?ch.name:"選ぶ人"} さんだよ`);return;}
+  const go=()=>{closeM("mTopics");if(MODE==="online")topicAct("set",t.custom?{custom:{title:t.title,q:t.q,top:t.top,bot:t.bot,cat:t.cat,src:t.src,fmt:t.fmt,asc:true,custom:true,data:t.data}}:{title:t.title});else{eSetTopic(t);showTopicLocal();}};
+  const usedL=(MODE==="online"&&VV&&VV.used)||(G?G.used:[]);
+  if(usedL.includes(t.title))confirmBox("このお題はこのゲームでもう出ました。<br>もう一度やりますか？",go,"やる");else go();
 });
 
 /* ===== お題エディタ ===== */
@@ -1174,7 +1208,7 @@ $("onCreate").addEventListener("click",async()=>{const name=myName();if(!name)re
   try{await NET.init();}catch(e){netErr(e);return;}
   for(let k=0;k<20;k++){
     const code=String(1000+Math.random()*9000|0);
-    const res=await NET.tx("rooms/"+code,r=>{if(r&&r.host&&Date.now()-(r.t||0)<6*3600e3)return;return {host:NET.uid,t:Date.now(),status:"lobby",settings:{qCount:S.qCount,len:S.len,level:S.level}};});
+    const res=await NET.tx("rooms/"+code,r=>{if(r&&r.host&&Date.now()-(r.t||0)<6*3600e3)return;return {host:NET.uid,t:Date.now(),status:"lobby",settings:{qCount:S.qCount,len:S.len,level:S.level,chooser:S.chooser}};});
     if(res&&res.committed){await ONL.enter(code,name);return;}
   }
   toast("ルームを作れませんでした。もう一度ためしてね");
@@ -1209,7 +1243,7 @@ const ONL={
   applyView(V){
     if(V.seq<ON.pubSeq)return; // 古いデータ（自分の書きこみより前のもの）は無視
     const changed=V.seq!==ON.pubSeq;ON.pubSeq=V.seq;VV=V;
-    if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ON.isHost);if(cur()!=="editor")show("topic");}}
+    if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ME===V.chooser);if($("mTopics").classList.contains("on"))renderTopicList();if(cur()!=="editor")show("topic");}}
     else if(V.phase==="pick"){
       if(changed){sel=null;ON.myPickKey=`${V.qi}_${V.round}`;}
       renderPickHead(V);const can=ME>=0&&!ONL.myPicked();renderGrid(V,can);updateSel();
@@ -1253,8 +1287,8 @@ function renderRoom(r){
   $("roomMembers").innerHTML=ms.map((m,i)=>`<div class="mrow"><span class="pd big" style="background:${COLORS[i]}">${i+1}</span><span class="nm ${m.on?"":"off"}">${esc(m.name)}${m.uid===NET.uid?'<span class="badge">じぶん</span>':""}</span><span class="tag">${m.uid===r.host?"👑 ホスト":m.on?"":"📴 切断中"}</span></div>`).join("")+
     cs.map((c,k)=>`<div class="mrow"><span class="pd big" style="background:${COLORS[ms.length+k]}">${ms.length+k+1}</span><span class="nm">${esc(c.name)} 🤖</span>${ON.isHost?`<button data-cpu="${c.id}" aria-label="CPUを外す">✕</button>`:""}</div>`).join("");
   $("roomCpuRow").style.display=ON.isHost?"":"none";$("roomAddCpu").disabled=ms.length+cs.length>=8;
-  if(ON.isHost)renderOpts($("optsRoom"),["qCount","len","level","speed"],()=>NET.update(`rooms/${ON.code}/settings`,{qCount:S.qCount,len:S.len,level:S.level}),{level:!cs.length});
-  else{$("optsRoom").innerHTML=`<div class="opt" style="pointer-events:none"><small>問題数</small><b>${OPT_L.qCount(r.settings.qCount)}</b></div><div class="opt" style="pointer-events:none"><small>1問の長さ</small><b>${OPT_L.len(r.settings.len)}</b></div>`;
+  if(ON.isHost)renderOpts($("optsRoom"),["qCount","len","chooser","level","speed"],()=>NET.update(`rooms/${ON.code}/settings`,{qCount:S.qCount,len:S.len,level:S.level,chooser:S.chooser}),{level:!cs.length});
+  else{$("optsRoom").innerHTML=`<div class="opt" style="pointer-events:none"><small>問題数</small><b>${OPT_L.qCount(r.settings.qCount)}</b></div><div class="opt" style="pointer-events:none"><small>1問の長さ</small><b>${OPT_L.len(r.settings.len)}</b></div><div class="opt" style="pointer-events:none"><small>お題を選ぶ人</small><b>${OPT_L.chooser(r.settings.chooser||2)}</b></div>`;
     renderOptsSpeed();}
   $("roomStart").style.display=ON.isHost?"":"none";$("roomWait").style.display=ON.isHost?"none":"";
   $("roomStart").disabled=ms.length+cs.length<2;$("roomStart").textContent=ms.length+cs.length<2?"2人以上でスタートできます":"スタート ▶";
@@ -1278,11 +1312,25 @@ const HOST={
     rvSeq=-1;const r=ON.room,ms=roomMembers(r),cs=roomCpus(r);
     if(ms.length+cs.length<2){toast("2人以上必要です");return;}
     const players=ms.map(m=>({name:m.name,uid:m.uid,cpu:false})).concat(cs.map(c=>({name:c.name,cpu:true})));
-    eNewGame(players,{qCount:r.settings.qCount,len:r.settings.len,level:r.settings.level});
+    eNewGame(players,{qCount:r.settings.qCount,len:r.settings.len,level:r.settings.level,chooser:r.settings.chooser||2,hostIdx:Math.max(0,ms.findIndex(m=>m.uid===r.host))});
+    HOST.lastReq=r.req?r.req.n:null;
     NET.remove(`rooms/${ON.code}/picks`);HOST.publish();
   },
-  reroll(){ePickRandomTopic();HOST.publish();beep(520,.05);},
-  setTopic(t){eSetTopic(t);HOST.publish();},
+  // お題の操作（選ぶ人だけ。ホストは「選ぶ人をかえる」だけいつでもOK）
+  doAct(act,payload,uid){
+    if(!G||G.phase!=="topic")return;
+    const ci=G.P.findIndex(p=>p.uid===uid),isChooser=ci===G.chooser,isHost=uid===(ON.room&&ON.room.host);
+    if(act==="pass"){if(!isChooser&&!isHost)return;eNextChooser(true);G.seq++;HOST.publish();return;}
+    if(!isChooser)return;
+    if(act==="reroll"){ePickRandomTopic();HOST.publish();}
+    else if(act==="set"&&payload){
+      let t=null;
+      if(payload.title)t=TOPICS.find(x=>x.title===payload.title);
+      else if(payload.custom&&typeof payload.custom.data==="string"&&payload.custom.data.split(";").length>=10&&payload.custom.data.length<6000)t={...payload.custom,custom:true,cat:"じぶん",fmt:"crank",asc:true};
+      if(t){eSetTopic(t);HOST.publish();}
+    }
+    else if(act==="ok")HOST.startQuestion();
+  },
   startQuestion(){const auto=eStartQuestion();HOST.afterRoundStart(auto);},
   afterRoundStart(auto){if(auto){eReveal();}HOST.publish();if(!auto)HOST.check();},
   // ルームの変化を見て、全員そろったら公開
@@ -1290,7 +1338,15 @@ const HOST={
     if(r.status==="game"&&!G){if(!HOST.restore()){toast("進行データが見つからないためロビーに戻ります");NET.update("rooms/"+ON.code,{status:"lobby",pub:null});return;}
       // 復帰したら最新の画面を配りなおす
       setTimeout(()=>HOST.publish(),0);}
+    if(G&&r.req&&r.req.n&&r.req.n!==HOST.lastReq){HOST.lastReq=r.req.n;if(r.req.uid!==NET.uid)HOST.doAct(r.req.act,r.req.payload,r.req.uid);}
     if(G&&G.phase==="pick")HOST.check(r);
+    if(G&&G.phase==="topic")HOST.fixChooser(r);
+  },
+  // 選ぶ人が抜けていたら、つながっている人に自動でバトンタッチ
+  fixChooser(r){
+    const mem=(r&&r.members)||{},onl=i=>{const p=G.P[i];return p&&!p.cpu&&p.uid&&mem[p.uid]&&mem[p.uid].on!==false;};
+    if(onl(G.chooser))return;
+    for(let k=0;k<G.P.length;k++){eNextChooser(true);if(onl(G.chooser)){G.seq++;HOST.publish();return;}}
   },
   check(r){
     r=r||ON.room;if(!G||G.phase!=="pick"||!r)return;
