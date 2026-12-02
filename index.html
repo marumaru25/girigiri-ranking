@@ -1524,7 +1524,7 @@ function chatSend(text){
   NET.set(`rooms/${ON.code}/chat/${id}`,{uid:NET.uid,name,text,t:Date.now()});
   beep(1000,.04);buzz(10);
 }
-$("chatQuick").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;chatSend(b.dataset.q);closeM("mChat");});
+$("chatQuick").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;closeM("mChat");chatSend(b.dataset.q);});
 $("chatSend").addEventListener("click",()=>{chatSend($("chatText").value);$("chatText").value="";});
 $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSend($("chatText").value);$("chatText").value="";}});
 $("rpChat").addEventListener("click",()=>{CHAT.unread=0;chatBadge();renderChatLog();openM("mChat");});
