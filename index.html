@@ -1525,8 +1525,11 @@ function chatSend(text){
   beep(1000,.04);buzz(10);
 }
 $("chatQuick").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;closeM("mChat");chatSend(b.dataset.q);});
-$("chatSend").addEventListener("click",()=>{chatSend($("chatText").value);$("chatText").value="";});
-$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSend($("chatText").value);$("chatText").value="";}});
+// 文字を送ったら窓を閉じて、吹き出しで3秒見せる
+function chatSendTyped(){const v=$("chatText").value;if(!v.trim()){toast("メッセージを入れてね");return;}
+  $("chatText").blur();$("chatText").value="";closeM("mChat");chatSend(v);}
+$("chatSend").addEventListener("click",chatSendTyped);
+$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSendTyped();}});
 $("rpChat").addEventListener("click",()=>{CHAT.unread=0;chatBadge();renderChatLog();openM("mChat");});
 function chatBadge(){const b=$("rpBadge");b.textContent=CHAT.unread>9?"9+":CHAT.unread;b.classList.toggle("on",CHAT.unread>0);}
 function chatList(){const c=(ON.room&&ON.room.chat)||{};return Object.keys(c).sort().map(k=>({k,...c[k]})).filter(m=>m&&m.text);}
