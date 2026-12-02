@@ -245,7 +245,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .field input,.field textarea{border:2px solid #e4def0;background:#fff;border-radius:12px;padding:8px 10px;color:var(--ink);font-size:16px;font-family:inherit;width:100%}
 .field input:focus,.field textarea:focus{outline:none;border-color:var(--accent2)}
 .field textarea{flex:1;min-height:0;resize:none;line-height:1.45}
-.code-big{font-size:46px;font-weight:900;letter-spacing:.14em;color:#1a0f3a;text-align:center;font-family:ui-monospace,Menlo,monospace;background:#ffd84d;border-radius:16px;padding:4px 0;border:3px solid #2a1a55}
+.code-big{font-size:44px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-align:center;font-family:ui-monospace,Menlo,monospace}
 .mlist{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:hidden}
 .mrow{display:flex;align-items:center;gap:8px;background:#f4f1fa;border-radius:12px;padding:6px 9px;font-weight:800;font-size:14px;min-height:40px}
 .mrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -254,9 +254,14 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .mrow button{width:32px;height:32px;border-radius:8px;background:#fff;color:#b33;font-weight:900}
 .pickwho{display:none;flex-wrap:wrap;gap:4px;justify-content:center}
 .pickwho.on{display:flex}
-.pickwho span{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 9px 2px 3px;font-size:12px;font-weight:900;background:rgba(255,255,255,.14);color:rgba(255,255,255,.75)}
-.pickwho span.ok{background:#fff;color:#1a7a3c}
-.pickwho .pd{width:18px;height:18px;font-size:10px}
+.pickwho{gap:8px}
+.wd{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:13px;font-weight:900;color:rgba(255,255,255,.7);border:2px dashed rgba(255,255,255,.55);background:transparent;transition:.2s}
+.wd.ok{background:var(--c);border:2px solid #fff;color:#fff;transform:scale(1.08)}
+.wd b{position:absolute;right:-5px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:#2ecc71;color:#fff;font-size:11px;line-height:16px;text-align:center;border:1.5px solid #fff}
+.cell.mine{outline:4px solid #2ecc71;outline-offset:-2px;position:relative}
+.cell.mine::after{content:"✓";position:absolute;top:2px;right:5px;color:#2ecc71;font-weight:900;font-size:16px}
+.donebox{display:flex;align-items:center;gap:8px;font-size:15px}
+.donebox .big{font-size:26px;animation:pop .45s ease}
 .waitbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .waitbar .pd{opacity:.35}
 .waitbar .pd.done{opacity:1}
@@ -277,7 +282,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .tgrid button span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tgrid button.used{opacity:.45}.tgrid button.cur{background:var(--accent2)}
 .tgrid .mk{background:#fff1d6;border-left-color:var(--accent2);justify-content:center;font-weight:900}
-.who{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-weight:900;font-size:15px;background:rgba(0,0,0,.22);border-radius:14px;padding:5px 6px 5px 12px;flex:none;min-height:46px}
+.chooser-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-weight:900;font-size:15px;background:rgba(0,0,0,.22);border-radius:14px;padding:5px 6px 5px 12px;flex:none;min-height:46px}
 #tWho{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
 #tWho>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .btn.grow{min-height:52px}
@@ -286,10 +291,10 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 @media(max-height:700px){.topic-card{padding:10px;gap:6px}#tQ{display:none}.preview span:nth-child(n+7):not(:last-child){display:none}.aim{font-size:14px;padding:6px}#passChooser{min-height:40px}}
 .aim{text-wrap:balance}
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.three .opt b{font-size:13px}.opts.three .opt small{font-size:10px}
-#roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:#ffd84d;color:#2a1a55;border-radius:999px;padding:2px 3px 2px 12px;font-size:13px;font-weight:900;height:32px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.3);border:2px solid #fff}
-#roomPill b{font-size:19px;letter-spacing:.1em;color:#1a0f3a}
-#roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#14a44d}#roomPill #rpNet.ng{color:#d62828}
-#roomPill button{background:#3a2470;color:#fff;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
+#roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:rgba(20,10,45,.82);color:#fff;border-radius:999px;padding:2px 3px 2px 12px;font-size:12.5px;font-weight:800;height:30px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#roomPill b{font-size:15px;letter-spacing:.12em}
+#roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#5be08a}#roomPill #rpNet.ng{color:#ff6b6b}
+#roomPill button{background:#fff;color:#3a2470;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
 body.onl #roomPill{display:flex}
 body.onl .screen{padding-top:calc(40px + var(--safe-t))}
 .mlist.two{display:grid;grid-template-columns:1fr 1fr;align-content:start}
@@ -372,7 +377,7 @@ body.onl .screen{padding-top:calc(40px + var(--safe-t))}
       <div class="preview" id="tPrev"></div>
       <div class="src" id="tSrc"></div>
     </div>
-    <div class="who"><span id="tWho"></span><button id="passChooser">🔄 交代</button></div>
+    <div class="chooser-row"><span id="tWho"></span><button id="passChooser">🔄 交代</button></div>
     <div class="row" id="topicCtl"><button class="btn ghost grow" id="reroll">🎲 別のお題</button><button class="btn ghost grow" id="pickList">📋 一覧から選ぶ</button></div>
   </div>
   <button class="btn main" id="topicOk" style="margin-top:10px">このお題でスタート ▶</button>
@@ -1125,7 +1130,8 @@ function renderGrid(V,interactive){
     const lg=[...c.n].length>=11?" long":"";
     if(c.st==="rev")return `<div class="cell rev${lg}"><span class="rk">${c.r}位</span><span class="nm">${esc(c.n)}</span></div>`;
     if(c.st==="hid"||c.st==="pub")return `<div class="cell ${c.st}${lg}"><span class="rk">${c.st==="pub"?"📌"+c.r+"位":"🔒？位"}</span><span class="who">${c.who.map(i=>pdV(i)).join("")}</span><span class="nm">${esc(c.n)}</span></div>`;
-    return `<button class="cell${lg}${sel===idx?" sel":""}" data-i="${idx}" ${interactive?"":"disabled"}><span class="nm">${esc(c.n)}</span></button>`;
+    const mine=MODE==="online"&&ON.myIdx===idx&&ONL.myPicked();
+    return `<button class="cell${lg}${sel===idx&&!mine?" sel":""}${mine?" mine":""}" data-i="${idx}" ${interactive?"":"disabled"}><span class="nm">${esc(c.n)}</span></button>`;
   }).join("");
   if($("grid").dataset.h!==html){$("grid").innerHTML=html;$("grid").dataset.h=html;}
 }
@@ -1289,7 +1295,7 @@ function renderPickWho(){
   const el=$("pickWho");if(MODE!=="online"||!VV||!VV.players){el.className="pickwho";return;}
   const done=VV.picked||[];
   el.className="pickwho on";
-  el.innerHTML=`<span style="background:none;color:#fff;padding:2px 2px">決定 ${done.length}/${VV.players.length}</span>`+VV.players.map((p,i)=>`<span class="${done.includes(i)?"ok":""}">${pdV(i)}${esc(p.name.slice(0,5))}${done.includes(i)?" ✅":" ⏳"}</span>`).join("");
+  el.innerHTML=VV.players.map((p,i)=>{const ok=done.includes(i)||(i===ME&&ONL.myPicked());return `<i class="wd ${ok?"ok":""}" style="--c:${p.color}">${i+1}${ok?"<b>✓</b>":""}</i>`;}).join("");
 }
 function updateSel(){
   const pi=pickerIndex(),pl=VV.players[pi],t=VV.topic;
@@ -1297,7 +1303,8 @@ function updateSel(){
   if(MODE==="online"&&ONL.myPicked()){
     const conf=ONL.myConfirmed();
     $("decide").disabled=false;$("decide").textContent="↩ えらびなおす";
-    $("selinfo").innerHTML=conf?`<span>✅ <b>決定しました！</b> ほかの人を待っています</span>`:`<span>📨 送っています…</span>`;
+    const left=VV.players.length-new Set([...(VV.picked||[]),ME]).size;
+    $("selinfo").innerHTML=`<span class="donebox"><span class="big">✅</span><span><b>決定！</b> ${left>0?`あと${left}人を待っています`:"まもなく公開！"}</span></span>`;
     renderPickWho();
     return;
   }
@@ -1537,7 +1544,7 @@ const ONL={
     if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ME===V.chooser);if($("mTopics").classList.contains("on"))renderTopicList();if(cur()!=="editor")show("topic");}}
     else if(V.phase==="pick"){
       const key=`${V.qi}_${V.round}`;
-      if(key!==ON.myPickKey){sel=null;ON.myPickKey=key;ON.pending=null;}
+      if(key!==ON.myPickKey){sel=null;ON.myPickKey=key;ON.pending=null;ON.myIdx=null;}
       if(sel!==null&&(!V.cells[sel]||V.cells[sel].st!=="open"))sel=null; // 選べなくなった候補だけ外す
       renderPickHead(V);const can=ME>=0&&!ONL.myPicked();renderGrid(V,can);updateSel();
       if(cur()!=="pick")show("pick");
@@ -1557,13 +1564,13 @@ const ONL={
   },
   myConfirmed(){return !!(VV&&VV.phase==="pick"&&(VV.picked||[]).includes(ME));},
   decide(s){
-    if(ONL.myPicked()){ON.pending=null;NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);toast("選びなおしてね");return;}
+    if(ONL.myPicked()){ON.pending=null;ON.myIdx=null;NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);toast("選びなおしてね");return;}
     if(s===null)return;
-    ON.pending={key:ON.myPickKey,at:Date.now()};
+    ON.pending={key:ON.myPickKey,at:Date.now()};ON.myIdx=s;
     NET.set(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`,s);beep(900,.08,"triangle");buzz(20);
     ONL.refreshPick();
     // 5秒たってもホストに届いていなければ、もう一度押せるようにする
-    clearTimeout(ON.pendT);ON.pendT=setTimeout(()=>{if(cur()==="pick"&&VV&&!ONL.myConfirmed()){ON.pending=null;ONL.refreshPick();toast("届かなかったみたい。もう一度「決定」を押してね",2600);}},5200);
+    clearTimeout(ON.pendT);ON.pendT=setTimeout(()=>{if(cur()==="pick"&&VV&&!ONL.myConfirmed()){ON.pending=null;ONL.refreshPick();ON.myIdx=null;toast("届かなかったみたい。もう一度「決定」を押してね",2600);}},5200);
   },
   refreshPick(){if(!VV||VV.phase!=="pick")return;const can=ME>=0&&!ONL.myPicked();renderGrid(VV,can);updateSel();},
   async leave(){
