@@ -293,6 +293,30 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.three .opt b{font-size:13px}.opts.three .opt small{font-size:10px}
 #roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:rgba(20,10,45,.82);color:#fff;border-radius:999px;padding:2px 3px 2px 12px;font-size:12.5px;font-weight:800;height:30px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #roomPill b{font-size:15px;letter-spacing:.12em}
+#roomPill #rpChat{position:relative;background:#ffd84d;color:#2a1a55;padding:0 9px;font-size:14px}
+#rpBadge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;border-radius:9px;background:#ff4d4d;color:#fff;font-size:10.5px;font-style:normal;line-height:17px;text-align:center;padding:0 3px;display:none;border:1.5px solid #fff}
+#rpBadge.on{display:block}
+#chatBubbles{position:fixed;top:calc(40px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:59;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(92vw,420px)}
+.cbub{display:flex;align-items:center;gap:6px;max-width:100%;background:#fff;color:#1a0f3a;border-radius:16px;padding:5px 12px 5px 5px;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bubIn .25s ease;border:2px solid var(--c)}
+.cbub .who{display:none}
+.cbub .nmc{flex:none;background:var(--c);color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px}
+.cbub .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbub.stamp .tx{font-size:20px}
+.cbub.out{opacity:0;transform:translateY(-6px);transition:.35s}
+@keyframes bubIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
+.chat-sheet{display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 20px)}
+.chat-log{height:min(36dvh,260px);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;background:#f4f1fa;border-radius:12px;padding:8px}
+.cl{display:flex;flex-direction:column;align-items:flex-start;max-width:85%}
+.cl.me{align-self:flex-end;align-items:flex-end}
+.cl small{font-size:11px;font-weight:900;color:var(--c)}
+.cl span{background:#fff;border-radius:12px;padding:5px 10px;font-size:14px;font-weight:700;border:2px solid var(--c);word-break:break-all}
+.cl.me span{background:var(--c);color:#fff}
+.chat-empty{color:#999;font-size:13px;text-align:center;margin:auto}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.quick button{min-height:42px;border-radius:10px;background:#efeafb;font-size:13.5px;font-weight:900;color:#3a2470;padding:0 2px}
+.quick button:active{transform:scale(.94)}
+.chat-in input{flex:1;min-width:0;height:48px;font-size:16px;border-radius:12px;border:2px solid #ddd;padding:0 10px;font-weight:700}
+.chat-in .btn{min-height:48px;padding:0 16px}
 #roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#5be08a}#roomPill #rpNet.ng{color:#ff6b6b}
 #roomPill button{background:#fff;color:#3a2470;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
 body.onl #roomPill{display:flex}
@@ -504,7 +528,14 @@ body.onl .screen{padding-top:calc(40px + var(--safe-t))}
   <div class="row"><button class="btn sub grow" id="cfNo">キャンセル</button><button class="btn main grow" id="cfYes">OK</button></div>
 </div></div>
 
-<div id="roomPill" aria-live="polite"><span>ルーム <b id="rpCode">----</b></span><span id="rpNet" class="ok">●</span><button id="rpFix" aria-label="画面を直す">🔄 直す</button></div>
+<div id="roomPill" aria-live="polite"><span>ルーム <b id="rpCode">----</b></span><span id="rpNet" class="ok">●</span><button id="rpChat" aria-label="チャット">💬<i id="rpBadge"></i></button><button id="rpFix" aria-label="画面を直す">🔄 直す</button></div>
+<div id="chatBubbles"></div>
+<div class="modal" id="mChat"><div class="sheet light chat-sheet" role="dialog" aria-modal="true">
+  <div class="row" style="align-items:center"><h3 class="grow">💬 チャット</h3><button class="btn sub closeb" data-close="mChat">とじる</button></div>
+  <div class="chat-log" id="chatLog"></div>
+  <div class="quick" id="chatQuick"></div>
+  <div class="row chat-in"><input id="chatText" maxlength="40" placeholder="メッセージ（40文字まで）" enterkeyhint="send" autocomplete="off"><button class="btn main" id="chatSend">送る</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1466,6 +1497,57 @@ $("onJoin").addEventListener("click",async()=>{const name=myName();if(!name)retu
   if(r.status!=="lobby"&&!(r.members&&r.members[NET.uid])&&!inGame){$("onMsg").textContent="⚠ そのルームはゲーム中です。終わるまで待ってね";return;}
   await ONL.enter(code,name);
 });
+
+// ===== チャット（オンライン） =====
+const QUICK=["👍 いいね","😂 わら","😱 えー！","🎯 ナイス","🙏 ごめん","⏳ まって","🏃 はやく","👏 GG"];
+const CHAT={seen:new Set(),unread:0,last:0,init:false};
+$("chatQuick").innerHTML=QUICK.map(q=>`<button data-q="${q}">${q}</button>`).join("");
+function chatColor(uid){
+  if(VV&&VV.uids){const k=VV.uids.indexOf(uid);if(k>=0&&VV.players[k])return VV.players[k].color;}
+  const ms=Object.entries((ON.room&&ON.room.members)||{}).sort((a,b)=>a[1].t-b[1].t).map(x=>x[0]);
+  const k=ms.indexOf(uid);return COLORS[(k<0?7:k)%8];
+}
+function chatSend(text){
+  text=String(text||"").replace(/\s+/g," ").trim().slice(0,40);
+  if(!text||!ON.code)return;
+  if(Date.now()-CHAT.last<900){toast("ちょっと待ってね");return;}
+  CHAT.last=Date.now();
+  const name=(ON.room&&ON.room.members&&ON.room.members[NET.uid]&&ON.room.members[NET.uid].name)||store.get("onName","")||"？";
+  const id=Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);
+  NET.set(`rooms/${ON.code}/chat/${id}`,{uid:NET.uid,name,text,t:Date.now()});
+  beep(1000,.04);buzz(10);
+}
+$("chatQuick").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;chatSend(b.dataset.q);closeM("mChat");});
+$("chatSend").addEventListener("click",()=>{chatSend($("chatText").value);$("chatText").value="";});
+$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSend($("chatText").value);$("chatText").value="";}});
+$("rpChat").addEventListener("click",()=>{CHAT.unread=0;chatBadge();renderChatLog();openM("mChat");});
+function chatBadge(){const b=$("rpBadge");b.textContent=CHAT.unread>9?"9+":CHAT.unread;b.classList.toggle("on",CHAT.unread>0);}
+function chatList(){const c=(ON.room&&ON.room.chat)||{};return Object.keys(c).sort().map(k=>({k,...c[k]})).filter(m=>m&&m.text);}
+function renderChatLog(){
+  const L=chatList().slice(-8);
+  $("chatLog").innerHTML=L.length?L.map(m=>`<div class="cl ${m.uid===NET.uid?"me":""}" style="--c:${chatColor(m.uid)}"><small>${esc(String(m.name||"").slice(0,8))}</small><span>${esc(String(m.text).slice(0,40))}</span></div>`).join(""):`<div class="chat-empty">まだメッセージはありません。<br>下のボタンで気軽に送ってね！</div>`;
+}
+function chatBubble(m){
+  const box=$("chatBubbles");
+  while(box.children.length>=2)box.firstChild.remove();
+  const d=document.createElement("div");
+  const stamp=/^\S+ \S+$/.test(m.text)&&QUICK.includes(m.text);
+  d.className="cbub"+(stamp?" stamp":"");d.style.setProperty("--c",chatColor(m.uid));
+  d.innerHTML=`<span class="nmc">${esc(String(m.name||"").slice(0,8))}</span><span class="tx">${esc(String(m.text).slice(0,40))}</span>`;
+  box.appendChild(d);
+  setTimeout(()=>d.classList.add("out"),3200);setTimeout(()=>d.remove(),3600);
+}
+function onChat(r){
+  const L=chatList();
+  if(!CHAT.init){L.forEach(m=>CHAT.seen.add(m.k));CHAT.init=true;return;}
+  L.forEach(m=>{if(CHAT.seen.has(m.k))return;CHAT.seen.add(m.k);
+    if($("mChat").classList.contains("on"))renderChatLog();else chatBubble(m);
+    else if(m.uid!==NET.uid){CHAT.unread++;chatBadge();}
+    if(m.uid!==NET.uid)beep(1250,.03);
+  });
+  // ホストが古いメッセージを片づける（最新30件だけ残す）
+  if(ON.isHost&&L.length>40)L.slice(0,L.length-30).forEach(m=>NET.remove(`rooms/${ON.code}/chat/${m.k}`));
+}
 // 読みこみなおしたあと、自動で同じルームに戻る
 setTimeout(async()=>{const a=store.get("autoRejoin",null);store.del("autoRejoin");
   if(!a||Date.now()-a.t>10*60e3||!a.code)return;
@@ -1527,6 +1609,7 @@ const ONL={
   onRoom(r){
     if(!r||!r.host){toast("ルームがなくなりました");ONL.reset();show("home");return;}
     ON.room=r;ON.isHost=r.host===NET.uid;
+    try{onChat(r);}catch(e){}
     if(ON.isHost)HOST.onRoom(r);
     if(r.status==="lobby"){G=ON.isHost?G:null;ON.pubSeq=-1;rvSeq=-1;stopAnim();renderRoom(r);if(cur()!=="room"&&cur()!=="editor")show("room");return;}
     if(!r.pub)return;
@@ -1586,7 +1669,7 @@ const ONL={
     }
     ONL.reset();show("home");
   },
-  reset(){document.body.classList.remove("onl");clearInterval(ON.watchT);ON.unsub&&ON.unsub();ON.unsub=null;ON.unConn&&ON.unConn();ON.unConn=null;ON.hostOffAt=0;ON.code=null;ON.isHost=false;ON.room=null;G=null;MODE="local";ME=-1;}
+  reset(){document.body.classList.remove("onl");CHAT.seen=new Set();CHAT.init=false;CHAT.unread=0;chatBadge();closeM("mChat");clearInterval(ON.watchT);ON.unsub&&ON.unsub();ON.unsub=null;ON.unConn&&ON.unConn();ON.unConn=null;ON.hostOffAt=0;ON.code=null;ON.isHost=false;ON.room=null;G=null;MODE="local";ME=-1;}
 };
 $("roomLeave").addEventListener("click",()=>askQuit());
 $("roomShare").addEventListener("click",()=>{try{navigator.clipboard.writeText(`ギリギリランキングであそぼう！ルーム番号：${ON.code}`).then(()=>toast("ルーム番号をコピーしました"));}catch(e){toast("ルーム番号："+ON.code);}});
