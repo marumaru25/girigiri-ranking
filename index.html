@@ -1541,8 +1541,8 @@ function onChat(r){
   const L=chatList();
   if(!CHAT.init){L.forEach(m=>CHAT.seen.add(m.k));CHAT.init=true;return;}
   L.forEach(m=>{if(CHAT.seen.has(m.k))return;CHAT.seen.add(m.k);
-    if($("mChat").classList.contains("on"))renderChatLog();else chatBubble(m);
-    else if(m.uid!==NET.uid){CHAT.unread++;chatBadge();}
+    if($("mChat").classList.contains("on"))renderChatLog();
+    else{chatBubble(m);if(m.uid!==NET.uid){CHAT.unread++;chatBadge();}}
     if(m.uid!==NET.uid)beep(1250,.03);
   });
   // ホストが古いメッセージを片づける（最新30件だけ残す）
