@@ -1656,10 +1656,15 @@ const ONL={
   myDbPick(){const r=ON.room,k=ON.myPickKey;const v=r&&r.picks&&r.picks[k]&&r.picks[k][NET.uid];return v===undefined||v===null?null:v;},
   myPicked(){return ONL.myDbPick()!==null||!!(ON.pending&&ON.pending.key===ON.myPickKey&&Date.now()-ON.pending.at<2500);},
   // 決定した人（ホストが受け付けた人＋データベースに答えがある人）
+  // 人はデータベースの答えで判定（取り消したらすぐ✓が外れる）。CPU・退出した人はホストの判定
   doneSet(){
-    const s=new Set((VV&&VV.picked)||[]);const r=ON.room,k=ON.myPickKey,pk=(r&&r.picks&&r.picks[k])||{};
-    ((VV&&VV.uids)||[]).forEach((u,i)=>{if(u&&pk[u]!==undefined&&pk[u]!==null)s.add(i);});
-    if(ONL.myPicked()&&ME>=0)s.add(ME);return s;
+    const s=new Set(),r=ON.room,k=ON.myPickKey,pk=(r&&r.picks&&r.picks[k])||{},mem=(r&&r.members)||{};
+    const hp=(VV&&VV.picked)||[];
+    ((VV&&VV.players)||[]).forEach((p,i)=>{const u=VV.uids&&VV.uids[i];
+      if(u&&mem[u]){if(pk[u]!==undefined&&pk[u]!==null)s.add(i);}
+      else if(hp.includes(i))s.add(i);});
+    if(ME>=0){if(ONL.myPicked())s.add(ME);else s.delete(ME);}
+    return s;
   },
   decide(s){
     if(VV&&VV.allIn){toast("全員決定！もうすぐ公開です");return;}
