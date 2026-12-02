@@ -297,13 +297,19 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 #rpBadge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;border-radius:9px;background:#ff4d4d;color:#fff;font-size:10.5px;font-style:normal;line-height:17px;text-align:center;padding:0 3px;display:none;border:1.5px solid #fff}
 #rpBadge.on{display:block}
 #chatBubbles{position:fixed;top:calc(40px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:59;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(92vw,420px)}
-.cbub{display:flex;align-items:center;gap:6px;max-width:100%;background:#fff;color:#1a0f3a;border-radius:16px;padding:5px 12px 5px 5px;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bubIn .25s ease;border:2px solid var(--c)}
+.cbub{display:flex;align-items:center;gap:8px;max-width:100%;background:#fff;color:#1a0f3a;border-radius:18px;padding:8px 16px 8px 7px;font-size:17px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,.45);animation:bubIn .35s cubic-bezier(.2,1.6,.4,1);border:3px solid var(--c)}
+.cbub::before{content:"💬";font-size:18px}
 .cbub .who{display:none}
-.cbub .nmc{flex:none;background:var(--c);color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px}
+.cbub .nmc{flex:none;background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px}
 .cbub .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cbub.stamp .tx{font-size:20px}
+.cbub.stamp .tx{font-size:22px}
+#rpChat.ping{animation:ping .6s ease 2}
+@keyframes ping{0%,100%{transform:scale(1)}30%{transform:scale(1.35) rotate(-8deg)}60%{transform:scale(1.15) rotate(6deg)}}
+#rpBadge.on{animation:pulse 1.2s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.pickwho.all .wd.ok{animation:pop .5s ease}
 .cbub.out{opacity:0;transform:translateY(-6px);transition:.35s}
-@keyframes bubIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes bubIn{from{opacity:0;transform:translateY(-14px) scale(.7)}to{opacity:1;transform:none}}
 .chat-sheet{display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 20px)}
 .chat-log{height:min(36dvh,260px);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;background:#f4f1fa;border-radius:12px;padding:8px}
 .cl{display:flex;flex-direction:column;align-items:flex-start;max-width:85%}
@@ -1123,7 +1129,7 @@ function view(){
     if(pk.has(r)){const ps=q.picks.filter(x=>x.rank===r),pub=fin||ps.some(x=>x.pub);return {n:it.n,st:pub?"pub":"hid",r:pub?r:0,who:[...new Set(ps.map(x=>x.pl))]};}
     return {n:it.n,st:"open"};});
   V.ladder=ladderArr(fin);
-  V.picked=Object.keys(q.cur).map(Number);
+  V.picked=Object.keys(q.cur).map(Number);V.allIn=!!G.allIn;
   if(G.phase==="reveal")V.R=G.R;
   if(fin)V.qrows=G.P.map((p,i)=>{const mine=q.picks.filter(x=>x.pl===i);return {picks:mine.map(x=>({rank:x.rank,start:x.start,pen:x.pen})),sum:mine.reduce((a,x)=>a+x.pen,0)};});
   return V;
@@ -1324,18 +1330,19 @@ function pickerIndex(){return MODE==="local"?LOC.turn:ME;}
 // 「だれが決めたか」をいつも表示（オンライン）
 function renderPickWho(){
   const el=$("pickWho");if(MODE!=="online"||!VV||!VV.players){el.className="pickwho";return;}
-  const done=VV.picked||[];
-  el.className="pickwho on";
-  el.innerHTML=VV.players.map((p,i)=>{const ok=done.includes(i)||(i===ME&&ONL.myPicked());return `<i class="wd ${ok?"ok":""}" style="--c:${p.color}">${i+1}${ok?"<b>✓</b>":""}</i>`;}).join("");
+  const done=ONL.doneSet();
+  el.className="pickwho on"+(VV.allIn?" all":"");
+  el.innerHTML=VV.players.map((p,i)=>{const ok=done.has(i);return `<i class="wd ${ok?"ok":""}" style="--c:${p.color}">${i+1}${ok?"<b>✓</b>":""}</i>`;}).join("");
 }
 function updateSel(){
   const pi=pickerIndex(),pl=VV.players[pi],t=VV.topic;
   if(!pl){$("decide").disabled=true;$("decide").textContent="観戦中";$("selinfo").textContent="👀 観戦中です";return;}
   if(MODE==="online"&&ONL.myPicked()){
-    const conf=ONL.myConfirmed();
-    $("decide").disabled=false;$("decide").textContent="↩ えらびなおす";
-    const left=VV.players.length-new Set([...(VV.picked||[]),ME]).size;
-    $("selinfo").innerHTML=`<span class="donebox"><span class="big">✅</span><span><b>決定！</b> ${left>0?`あと${left}人を待っています`:"まもなく公開！"}</span></span>`;
+    const left=VV.players.length-ONL.doneSet().size;
+    if(VV.allIn){$("decide").disabled=true;$("decide").textContent="🎉 公開します…";}
+    else{$("decide").disabled=false;$("decide").textContent="↩ えらびなおす";}
+    $("selinfo").innerHTML=VV.allIn?`<span class="donebox"><span class="big">🎉</span><span><b>全員決定！</b> 公開します</span></span>`
+      :`<span class="donebox"><span class="big">✅</span><span><b>決定！</b> ${left>0?`あと${left}人を待っています`:"まもなく公開！"}</span></span>`;
     renderPickWho();
     return;
   }
@@ -1543,7 +1550,8 @@ function onChat(r){
   L.forEach(m=>{if(CHAT.seen.has(m.k))return;CHAT.seen.add(m.k);
     if($("mChat").classList.contains("on"))renderChatLog();
     else{chatBubble(m);if(m.uid!==NET.uid){CHAT.unread++;chatBadge();}}
-    if(m.uid!==NET.uid)beep(1250,.03);
+    if(m.uid!==NET.uid){beep(1250,.05,"triangle");setTimeout(()=>beep(1560,.06,"triangle"),90);buzz(30);
+      const b=$("rpChat");b.classList.remove("ping");void b.offsetWidth;b.classList.add("ping");}
   });
   // ホストが古いメッセージを片づける（最新30件だけ残す）
   if(ON.isHost&&L.length>40)L.slice(0,L.length-30).forEach(m=>NET.remove(`rooms/${ON.code}/chat/${m.k}`));
@@ -1629,7 +1637,11 @@ const ONL={
       const key=`${V.qi}_${V.round}`;
       if(key!==ON.myPickKey){sel=null;ON.myPickKey=key;ON.pending=null;ON.myIdx=null;}
       if(sel!==null&&(!V.cells[sel]||V.cells[sel].st!=="open"))sel=null; // 選べなくなった候補だけ外す
-      renderPickHead(V);const can=ME>=0&&!ONL.myPicked();renderGrid(V,can);updateSel();
+      // データベースにある自分の答えを覚えておく（読みこみなおしても✓が出るように）
+      const dv=ONL.myDbPick();if(dv!==null)ON.myIdx=dv;
+      if(ON.hadPick&&dv===null&&!ON.pending&&ON.myIdx!==null){ON.myIdx=null;toast("その候補は選べませんでした。もう一度えらんでね",2600);}
+      ON.hadPick=dv!==null;if(dv!==null)ON.pending=null;
+      renderPickHead(V);const can=ME>=0&&!ONL.myPicked()&&!V.allIn;renderGrid(V,can);updateSel();
       if(cur()!=="pick")show("pick");
     }
     else if(V.phase==="reveal"){if(V.R.seq!==rvSeq)playReveal(V,()=>ONL.revealDone(V));else if(rvDone)ONL.revealDone(V);}
@@ -1640,22 +1652,28 @@ const ONL={
     if(ON.isHost){$("rvNext").disabled=false;$("rvNext").textContent=V.R.end?"結果発表へ ▶":`つぎの巡へ（${V.R.nextP}位から）▶`;}
     else{$("rvNext").disabled=true;$("rvNext").textContent="ホストが進めるのを待っています…";}
   },
-  // 「えらんだ」かどうか：ホストが受け付けた or 送ったばかり（5秒以内）
-  myPicked(){
-    if(VV&&VV.phase==="pick"&&(VV.picked||[]).includes(ME))return true;
-    return !!(ON.pending&&ON.pending.key===ON.myPickKey&&Date.now()-ON.pending.at<5000);
+  // 自分が決定ずみか：データベースに自分の答えが書かれているか（ホストの返事を待たない）
+  myDbPick(){const r=ON.room,k=ON.myPickKey;const v=r&&r.picks&&r.picks[k]&&r.picks[k][NET.uid];return v===undefined||v===null?null:v;},
+  myPicked(){return ONL.myDbPick()!==null||!!(ON.pending&&ON.pending.key===ON.myPickKey&&Date.now()-ON.pending.at<2500);},
+  // 決定した人（ホストが受け付けた人＋データベースに答えがある人）
+  doneSet(){
+    const s=new Set((VV&&VV.picked)||[]);const r=ON.room,k=ON.myPickKey,pk=(r&&r.picks&&r.picks[k])||{};
+    ((VV&&VV.uids)||[]).forEach((u,i)=>{if(u&&pk[u]!==undefined&&pk[u]!==null)s.add(i);});
+    if(ONL.myPicked()&&ME>=0)s.add(ME);return s;
   },
-  myConfirmed(){return !!(VV&&VV.phase==="pick"&&(VV.picked||[]).includes(ME));},
   decide(s){
-    if(ONL.myPicked()){ON.pending=null;ON.myIdx=null;NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);toast("選びなおしてね");return;}
+    if(VV&&VV.allIn){toast("全員決定！もうすぐ公開です");return;}
+    if(ONL.myPicked()){
+      ON.pending=null;ON.myIdx=null;
+      NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);
+      beep(500,.05);ONL.refreshPick();toast("決定を取り消しました。選びなおしてね");return;
+    }
     if(s===null)return;
     ON.pending={key:ON.myPickKey,at:Date.now()};ON.myIdx=s;
     NET.set(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`,s);beep(900,.08,"triangle");buzz(20);
     ONL.refreshPick();
-    // 5秒たってもホストに届いていなければ、もう一度押せるようにする
-    clearTimeout(ON.pendT);ON.pendT=setTimeout(()=>{if(cur()==="pick"&&VV&&!ONL.myConfirmed()){ON.pending=null;ONL.refreshPick();ON.myIdx=null;toast("届かなかったみたい。もう一度「決定」を押してね",2600);}},5200);
   },
-  refreshPick(){if(!VV||VV.phase!=="pick")return;const can=ME>=0&&!ONL.myPicked();renderGrid(VV,can);updateSel();},
+  refreshPick(){if(!VV||VV.phase!=="pick")return;const can=ME>=0&&!ONL.myPicked()&&!VV.allIn;renderGrid(VV,can);updateSel();},
   async leave(){
     stopAnim();
     if(ON.code&&NET.ok){
@@ -1758,15 +1776,25 @@ const HOST={
     let changed=false;
     G.P.forEach((p,i)=>{if(p.cpu)return;const v=pk[p.uid];
       const off=HOST.isOff(mem,p.uid);
-      if(v!==undefined){if(G.q.cur[i]!==G.q.order[v]&&eSetPick(i,v))changed=true;}
+      if(v!==undefined&&v!==null){if(G.q.cur[i]!==G.q.order[v]){if(eSetPick(i,v))changed=true;else NET.remove(`rooms/${ON.code}/picks/${key}/${p.uid}`);}}
       // 退出した人だけCPUが代わりに選ぶ（切断中は待つ）
       else if(off){if(G.q.cur[i]===undefined){G.q.cur[i]=cpuPick(i,availRanks());changed=true;}}
       else if(G.q.cur[i]!==undefined){delete G.q.cur[i];changed=true;}
     });
-    if(eAllPicked()){eReveal();HOST.publish();return;}
+    // 全員そろったら、みんなの画面に「全員決定！」を見せてから公開する
+    if(eAllPicked()){
+      if(!G.allIn||!HOST.allT){
+        if(!G.allIn){G.allIn=true;G.seq++;HOST.publish();}
+        clearTimeout(HOST.allT);
+        HOST.allT=setTimeout(()=>{HOST.allT=null;if(!G||G.phase!=="pick")return;
+          if(eAllPicked()){G.allIn=false;eReveal();HOST.publish();}else{G.allIn=false;G.seq++;HOST.publish();}},1600);
+      }
+      return;
+    }
+    if(G.allIn){G.allIn=false;clearTimeout(HOST.allT);HOST.allT=null;changed=true;}
     if(changed)HOST.publish();
   },
-  fillMissing(){if(!G||G.phase!=="pick")return;const av=availRanks();G.P.forEach((p,i)=>{if(G.q.cur[i]===undefined)G.q.cur[i]=cpuPick(i,av);});toast("未回答の人のぶんをCPUが選びました");eReveal();HOST.publish();},
+  fillMissing(){if(!G||G.phase!=="pick")return;clearTimeout(HOST.allT);HOST.allT=null;G.allIn=false;const av=availRanks();G.P.forEach((p,i)=>{if(G.q.cur[i]===undefined)G.q.cur[i]=cpuPick(i,av);});toast("未回答の人のぶんをCPUが選びました");eReveal();HOST.publish();},
   afterReveal(){if(!G)return;if(G.R.end)eEndQuestion();else{const auto=eStartRound();if(auto)eReveal();}HOST.publish();if(G.phase==="pick")HOST.check();},
   afterQres(){eAfterQres();HOST.publish();},
   backToLobby(){G=null;store.del("host_"+ON.code);NET.update("rooms/"+ON.code,{status:"lobby",pub:null,picks:null,reqs:null});}
