@@ -118,7 +118,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 
 /* LADDER */
 .ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(15,minmax(0,1fr));gap:3px 6px;flex:1;min-height:0}
-.slot{display:flex;align-items:center;gap:4px;border-radius:8px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);padding:0 5px;font-size:clamp(10px,3vw,12.5px);font-weight:700;min-height:0;min-width:0;overflow:hidden}
+.slot{display:flex;align-items:center;gap:4px;border-radius:8px;background:rgba(255,255,255,.16);color:rgba(255,255,255,.85);padding:0 5px;font-size:clamp(10px,3vw,12.5px);font-weight:700;min-height:0;min-width:0;overflow:hidden}
 .slot .n{width:22px;flex:none;font-weight:900;text-align:right;font-size:11px}
 .slot .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .v{flex:none;font-size:10px;opacity:.8;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -130,9 +130,10 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .slot.now{outline:3px solid var(--accent2);z-index:2}
 .slot.stop{background:var(--accent);color:#fff;animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
-#qrLadder .slot{flex-wrap:wrap;align-content:center;row-gap:0;line-height:1.1}
-#qrLadder .slot .t{flex:1 1 calc(100% - 50px)}
-#qrLadder .slot .v{max-width:none;flex-basis:100%;padding-left:26px;font-size:9.5px}
+#qrLadder .slot{flex-wrap:nowrap;align-items:center;line-height:1.2;padding:0 4px}
+#qrLadder .slot .t{flex:1 1 auto}
+#qrLadder .slot .v{display:none}
+#qrLadder .slot .dots .pd{width:12px;height:12px;font-size:7.5px}
 
 /* REVEAL */
 .rv-head{color:#fff;text-align:center;padding:0 0 6px;flex:1;min-width:0}
@@ -149,6 +150,10 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-top:7px}
 .scores.many{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .sc{display:flex;align-items:center;gap:5px;background:#fff;border-radius:10px;padding:4px 7px;font-size:12.5px;font-weight:800;min-height:34px;min-width:0}
+.sc{flex-wrap:wrap;row-gap:1px;min-height:40px}
+.sc .nm{flex:1 1 0}.sc .pt.tagnow{flex:none;flex-basis:auto;white-space:nowrap;font-size:12px}
+.sc .pt{flex-basis:100%;text-align:right;font-size:13px}
+.sc .tagnow{font-size:11px}
 .scores.many .sc{min-height:30px;font-size:11px;padding:3px 5px;gap:3px}
 .sc .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc .pt{white-space:nowrap;font-size:12px}
@@ -225,9 +230,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .scores.many .sc{flex-wrap:wrap;row-gap:0;min-height:36px}
 .scores.many .sc .nm{flex:1 1 50%}
 .scores.many .sc .pt{flex-basis:100%;font-size:10.5px}
-#qrLadder .slot .t{flex:1 1 calc(100% - 30px)}
-#qrLadder .slot .v{order:2;flex:1 1 0;min-width:0;padding-left:26px}
-#qrLadder .slot .dots{order:3}
+#qrLadder .slot .t{flex:1 1 auto}
 .qlist.many .bd{display:none}
 .qlist.many .qi{padding:5px 8px}
 .res-list.many{gap:4px}
@@ -249,6 +252,11 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .mrow .tag{font-size:11px;color:var(--sub);white-space:nowrap}
 .mrow .off{opacity:.45}
 .mrow button{width:32px;height:32px;border-radius:8px;background:#fff;color:#b33;font-weight:900}
+.pickwho{display:none;flex-wrap:wrap;gap:4px;justify-content:center}
+.pickwho.on{display:flex}
+.pickwho span{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 9px 2px 3px;font-size:12px;font-weight:900;background:rgba(255,255,255,.14);color:rgba(255,255,255,.75)}
+.pickwho span.ok{background:#fff;color:#1a7a3c}
+.pickwho .pd{width:18px;height:18px;font-size:10px}
 .waitbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .waitbar .pd{opacity:.35}
 .waitbar .pd.done{opacity:1}
@@ -399,6 +407,7 @@ body.onl .screen{padding-top:calc(40px + var(--safe-t))}
   </div>
   <div class="grid" id="grid"></div>
   <div class="pick-bottom">
+    <div class="pickwho" id="pickWho"></div>
     <div class="selinfo" id="selinfo"></div>
     <div class="row">
       <button class="btn ghost" id="openLadder" style="min-height:52px;padding:0 12px">📊 順位表</button>
@@ -1112,12 +1121,13 @@ function setGridShape(el,n,cols){el.style.gridTemplateColumns=`repeat(${cols},mi
 let sel=null;
 function renderGrid(V,interactive){
   setGridShape($("grid"),V.n,3);
-  $("grid").innerHTML=V.cells.map((c,idx)=>{
+  const html=V.cells.map((c,idx)=>{
     const lg=[...c.n].length>=11?" long":"";
     if(c.st==="rev")return `<div class="cell rev${lg}"><span class="rk">${c.r}位</span><span class="nm">${esc(c.n)}</span></div>`;
     if(c.st==="hid"||c.st==="pub")return `<div class="cell ${c.st}${lg}"><span class="rk">${c.st==="pub"?"📌"+c.r+"位":"🔒？位"}</span><span class="who">${c.who.map(i=>pdV(i)).join("")}</span><span class="nm">${esc(c.n)}</span></div>`;
     return `<button class="cell${lg}${sel===idx?" sel":""}" data-i="${idx}" ${interactive?"":"disabled"}><span class="nm">${esc(c.n)}</span></button>`;
   }).join("");
+  if($("grid").dataset.h!==html){$("grid").innerHTML=html;$("grid").dataset.h=html;}
 }
 function renderPickHead(V){
   const t=V.topic;
@@ -1140,7 +1150,7 @@ function renderScores(players,showNow){
   el.innerHTML=players.map((pl,i)=>{
     let tag="";
     if(showNow&&pl.now)tag=pl.now.pub?`<span class="pt tagnow ${pl.now.pen?"m":"z"}">今回${pl.now.pen?"−"+pl.now.pen:"🎯"}</span>`:`<span class="pt tagnow q">今回🔒</span>`;
-    return `<div class="sc">${pdV(i)}<span class="nm">${esc(pl.name)}${ME===i?'<span class="badge">じぶん</span>':""}</span>${tag}<span class="pt ${pl.vis?"m":"z"}">${pl.vis}失点${pl.hid?`<span class="q" style="color:#8a6a00">＋🔒${pl.hid}</span>`:""}</span></div>`;
+    return `<div class="sc">${pdV(i)}<span class="nm">${esc(pl.name)}${ME===i?'<span class="badge">じぶん</span>':""}</span>${tag}<span class="pt ${pl.vis?"m":"z"}"><small style="color:#888;font-weight:700">合計 </small>${pl.vis}失点${pl.hid?`<span class="q" style="color:#8a6a00">＋🔒${pl.hid}</span>`:""}</span></div>`;
   }).join("");
 }
 function renderQres(V,canNext){
@@ -1274,15 +1284,24 @@ $("passGo").addEventListener("click",()=>{openPickLocal();beep(700,.05);});
 $("readyGo").addEventListener("click",()=>{beep(880,.1,"triangle");doRevealLocal();});
 function openPickLocal(){sel=null;VV=view();renderPickHead(VV);renderGrid(VV,true);updateSel();show("pick");}
 function pickerIndex(){return MODE==="local"?LOC.turn:ME;}
+// 「だれが決めたか」をいつも表示（オンライン）
+function renderPickWho(){
+  const el=$("pickWho");if(MODE!=="online"||!VV||!VV.players){el.className="pickwho";return;}
+  const done=VV.picked||[];
+  el.className="pickwho on";
+  el.innerHTML=`<span style="background:none;color:#fff;padding:2px 2px">決定 ${done.length}/${VV.players.length}</span>`+VV.players.map((p,i)=>`<span class="${done.includes(i)?"ok":""}">${pdV(i)}${esc(p.name.slice(0,5))}${done.includes(i)?" ✅":" ⏳"}</span>`).join("");
+}
 function updateSel(){
   const pi=pickerIndex(),pl=VV.players[pi],t=VV.topic;
   if(!pl){$("decide").disabled=true;$("decide").textContent="観戦中";$("selinfo").textContent="👀 観戦中です";return;}
   if(MODE==="online"&&ONL.myPicked()){
-    const done=VV.picked||[];
+    const conf=ONL.myConfirmed();
     $("decide").disabled=false;$("decide").textContent="↩ えらびなおす";
-    $("selinfo").innerHTML=`<span>✅ えらんだ！ ほかの人を待っています（${done.length}/${VV.players.length}）</span><span class="waitbar">${VV.players.map((p,i)=>`<span class="pd ${done.includes(i)?"done":""}" style="background:${p.color}">${i+1}</span>`).join("")}</span>`;
+    $("selinfo").innerHTML=conf?`<span>✅ <b>決定しました！</b> ほかの人を待っています</span>`:`<span>📨 送っています…</span>`;
+    renderPickWho();
     return;
   }
+  renderPickWho();
   $("decide").disabled=sel===null;$("decide").textContent=sel===null?"候補をタップしてね":"これに決定！";
   $("selinfo").innerHTML=`${pdV(pi,1)}`+(sel===null?`<span><b>${esc(pl.name)}</b> の番：残りの中で<b>いちばん${esc(t.bot)}</b>と思うものを1つ</span>`
      :`<span>「<b>${esc(VV.cells[sel].n)}</b>」が本当に<b>${VV.p}位</b>なら0失点。1つ上の順位になるごとに＋1失点</span>`);
@@ -1517,7 +1536,9 @@ const ONL={
     if(cur()==="editor"){if(changed&&V.phase!=="topic")toast("ゲームが進みました。保存したら戻ってね",2600);return;}
     if(V.phase==="topic"){if(changed||cur()!=="topic"){renderTopicScreen(V,ME===V.chooser);if($("mTopics").classList.contains("on"))renderTopicList();if(cur()!=="editor")show("topic");}}
     else if(V.phase==="pick"){
-      if(changed){sel=null;ON.myPickKey=`${V.qi}_${V.round}`;}
+      const key=`${V.qi}_${V.round}`;
+      if(key!==ON.myPickKey){sel=null;ON.myPickKey=key;ON.pending=null;}
+      if(sel!==null&&(!V.cells[sel]||V.cells[sel].st!=="open"))sel=null; // 選べなくなった候補だけ外す
       renderPickHead(V);const can=ME>=0&&!ONL.myPicked();renderGrid(V,can);updateSel();
       if(cur()!=="pick")show("pick");
     }
@@ -1529,14 +1550,22 @@ const ONL={
     if(ON.isHost){$("rvNext").disabled=false;$("rvNext").textContent=V.R.end?"結果発表へ ▶":`つぎの巡へ（${V.R.nextP}位から）▶`;}
     else{$("rvNext").disabled=true;$("rvNext").textContent="ホストが進めるのを待っています…";}
   },
-  myPicked(){const r=ON.room;const w=!!(r&&r.picks&&r.picks[ON.myPickKey]&&r.picks[ON.myPickKey][NET.uid]!==undefined);
-    // 書いたのにホストに受け付けられていない（選べない候補だった）ときは、選びなおせるようにする
-    if(w&&VV&&VV.phase==="pick"&&VV.seq>ON.wroteSeq+1&&!(VV.picked||[]).includes(ME)){NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);toast("その候補は選べませんでした。もう一度えらんでね");return false;}
-    return w;},
-  decide(s){
-    if(ONL.myPicked()){NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);return;}
-    if(s===null)return;ON.wroteSeq=VV?VV.seq:0;NET.set(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`,s);beep(900,.08,"triangle");buzz(20);
+  // 「えらんだ」かどうか：ホストが受け付けた or 送ったばかり（5秒以内）
+  myPicked(){
+    if(VV&&VV.phase==="pick"&&(VV.picked||[]).includes(ME))return true;
+    return !!(ON.pending&&ON.pending.key===ON.myPickKey&&Date.now()-ON.pending.at<5000);
   },
+  myConfirmed(){return !!(VV&&VV.phase==="pick"&&(VV.picked||[]).includes(ME));},
+  decide(s){
+    if(ONL.myPicked()){ON.pending=null;NET.remove(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`);toast("選びなおしてね");return;}
+    if(s===null)return;
+    ON.pending={key:ON.myPickKey,at:Date.now()};
+    NET.set(`rooms/${ON.code}/picks/${ON.myPickKey}/${NET.uid}`,s);beep(900,.08,"triangle");buzz(20);
+    ONL.refreshPick();
+    // 5秒たってもホストに届いていなければ、もう一度押せるようにする
+    clearTimeout(ON.pendT);ON.pendT=setTimeout(()=>{if(cur()==="pick"&&VV&&!ONL.myConfirmed()){ON.pending=null;ONL.refreshPick();toast("届かなかったみたい。もう一度「決定」を押してね",2600);}},5200);
+  },
+  refreshPick(){if(!VV||VV.phase!=="pick")return;const can=ME>=0&&!ONL.myPicked();renderGrid(VV,can);updateSel();},
   async leave(){
     stopAnim();
     if(ON.code&&NET.ok){
