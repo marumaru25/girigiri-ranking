@@ -1409,24 +1409,32 @@ const NET={
 const ON={code:null,isHost:false,room:null,unsub:null,pubSeq:-1,lastPhase:null,myPickKey:null};
 $("onName").value=store.get("onName","");
 $("goOnline").addEventListener("click",()=>{MODE="online";$("onMsg").textContent="ルームを作ると4けたの番号が出ます。友だちはその番号で入れます。";show("online");});
+const HOME_URL="https://marumaru25.github.io/girigiri-ranking/";
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 function netErr(e){
+  const busy=()=>{["onCreate","onJoin"].forEach(id=>$(id).disabled=false);$("onCreate").textContent="👑 ルームを作る";};busy();
+  if(!/github\.io$/.test(location.hostname)&&!(window.__NETMOCK)){$("onMsg").innerHTML=`⚠ ここではオンラインが使えません（アプリ内の表示では通信がブロックされます）。<br><a href="${HOME_URL}" target="_blank" rel="noopener" style="color:#fff;font-weight:900;text-decoration:underline">👉 こちらのページで開いてね</a>`;return;}
   if(e&&e.message==="noconfig")$("onMsg").innerHTML="⚠ まだFirebaseの設定が入っていません。<br>HTMLの上の方の FIREBASE_CONFIG に、連想ババ抜きと同じ設定を貼ってね。";
-  else $("onMsg").textContent="⚠ 接続できませんでした。通信を確認してもう一度ためしてね。";
+  else $("onMsg").textContent=(e&&e.message==="timeout")?"⚠ 時間がかかりすぎました。電波のいい所でもう一度ためしてね。":"⚠ 接続できませんでした。通信を確認してもう一度ためしてね。";
 }
 function myName(){const n=$("onName").value.trim().slice(0,8);if(!n){toast("名前を入れてね");return null;}store.set("onName",n);return n;}
 $("onCreate").addEventListener("click",async()=>{const name=myName();if(!name)return;
-  try{await NET.init();}catch(e){netErr(e);return;}
-  for(let k=0;k<20;k++){
-    const code=String(1000+Math.random()*9000|0);
-    const res=await NET.tx("rooms/"+code,r=>{if(r&&r.host&&Date.now()-(r.t||0)<6*3600e3)return;return {host:NET.uid,t:Date.now(),status:"lobby",settings:{qCount:S.qCount,len:S.len,level:S.level,chooser:S.chooser}};});
-    if(res&&res.committed){await ONL.enter(code,name);return;}
-  }
-  toast("ルームを作れませんでした。もう一度ためしてね");
+  if($("onCreate").disabled)return;
+  $("onCreate").disabled=true;$("onCreate").textContent="⏳ つないでいます…";$("onMsg").textContent="ルームを作っています…";
+  try{
+    await withTimeout(NET.init(),15000);
+    for(let k=0;k<20;k++){
+      const code=String(1000+Math.random()*9000|0);
+      const res=await withTimeout(NET.tx("rooms/"+code,r=>{if(r&&r.host&&Date.now()-(r.t||0)<6*3600e3)return;return {host:NET.uid,t:Date.now(),status:"lobby",settings:{qCount:S.qCount,len:S.len,level:S.level,chooser:S.chooser}};}),10000);
+      if(res&&res.committed){await withTimeout(ONL.enter(code,name),10000);netErrReset();return;}
+    }
+    throw new Error("full");
+  }catch(e){netErr(e);if(e&&e.message==="full")$("onMsg").textContent="⚠ ルームを作れませんでした。もう一度ためしてね";}
 });
+function netErrReset(){$("onCreate").disabled=false;$("onCreate").textContent="👑 ルームを作る";$("onMsg").textContent="ルームを作ると4けたの番号が出ます。友だちはその番号で入れます。";}
 $("onJoin").addEventListener("click",async()=>{const name=myName();if(!name)return;const code=$("onCode").value.replace(/\D/g,"");
   if(code.length!==4){toast("4けたの番号を入れてね");return;}
-  try{await NET.init();}catch(e){netErr(e);return;}
-  const r=await NET.get("rooms/"+code);
+  let r;try{await withTimeout(NET.init(),15000);r=await withTimeout(NET.get("rooms/"+code),10000);}catch(e){netErr(e);return;}
   if(!r||!r.host){$("onMsg").textContent="⚠ その番号のルームが見つかりません";return;}
   let inGame=false;try{inGame=JSON.parse(r.pub||"{}").uids.includes(NET.uid);}catch(e){}
   if(r.status!=="lobby"&&!(r.members&&r.members[NET.uid])&&!inGame){$("onMsg").textContent="⚠ そのルームはゲーム中です。終わるまで待ってね";return;}
