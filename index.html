@@ -242,7 +242,7 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 .field input,.field textarea{border:2px solid #e4def0;background:#fff;border-radius:12px;padding:8px 10px;color:var(--ink);font-size:16px;font-family:inherit;width:100%}
 .field input:focus,.field textarea:focus{outline:none;border-color:var(--accent2)}
 .field textarea{flex:1;min-height:0;resize:none;line-height:1.45}
-.code-big{font-size:44px;font-weight:900;letter-spacing:.12em;color:var(--ink);text-align:center;font-family:ui-monospace,Menlo,monospace}
+.code-big{font-size:46px;font-weight:900;letter-spacing:.14em;color:#1a0f3a;text-align:center;font-family:ui-monospace,Menlo,monospace;background:#ffd84d;border-radius:16px;padding:4px 0;border:3px solid #2a1a55}
 .mlist{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:hidden}
 .mrow{display:flex;align-items:center;gap:8px;background:#f4f1fa;border-radius:12px;padding:6px 9px;font-weight:800;font-size:14px;min-height:40px}
 .mrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -278,10 +278,10 @@ input{font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:te
 @media(max-height:700px){.topic-card{padding:10px;gap:6px}#tQ{display:none}.preview span:nth-child(n+7):not(:last-child){display:none}.aim{font-size:14px;padding:6px}#passChooser{min-height:40px}}
 .aim{text-wrap:balance}
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.three .opt b{font-size:13px}.opts.three .opt small{font-size:10px}
-#roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:rgba(20,10,45,.82);color:#fff;border-radius:999px;padding:2px 3px 2px 12px;font-size:12.5px;font-weight:800;height:30px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#roomPill b{font-size:15px;letter-spacing:.12em}
-#roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#5be08a}#roomPill #rpNet.ng{color:#ff6b6b}
-#roomPill button{background:#fff;color:#3a2470;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
+#roomPill{position:fixed;top:calc(4px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:6px;background:#ffd84d;color:#2a1a55;border-radius:999px;padding:2px 3px 2px 12px;font-size:13px;font-weight:900;height:32px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.3);border:2px solid #fff}
+#roomPill b{font-size:19px;letter-spacing:.1em;color:#1a0f3a}
+#roomPill #rpNet{font-size:10px}#roomPill #rpNet.ok{color:#14a44d}#roomPill #rpNet.ng{color:#d62828}
+#roomPill button{background:#3a2470;color:#fff;border-radius:999px;height:26px;padding:0 10px;font-size:12.5px;font-weight:900}
 body.onl #roomPill{display:flex}
 body.onl .screen{padding-top:calc(40px + var(--safe-t))}
 .mlist.two{display:grid;grid-template-columns:1fr 1fr;align-content:start}
